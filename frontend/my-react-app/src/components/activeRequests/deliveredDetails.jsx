@@ -1,13 +1,14 @@
-import React, { useState, useRef } from "react";
+import { useState, useRef } from "react";
 import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
+import PaytmQRWidget from "./PaytmQRWidget.jsx";
 
-// Simple Paytm Gateway UPI QR Code Widget
-function PaytmQRWidget({ qrUrl }) {
+// Legacy payment preview retained below while the dedicated widget owns QR generation.
+function LegacyPaytmQRWidget({ qrUrl }) {
   // Initially blurred interface state
   const [showQR, setShowQR] = useState(false);
 
@@ -94,8 +95,10 @@ function PaytmQRWidget({ qrUrl }) {
   );
 }
 
+void LegacyPaytmQRWidget;
+
 // Simple 4-Digit Delivery Release PIN Verification Widget
-function DeliveryPinWidget({ onPinComplete }) {
+function DeliveryPinWidget({ expectedPin, onPinComplete }) {
   const [pin, setPin] = useState(["", "", "", ""]);
   const [isVerified, setIsVerified] = useState(false);
   const inputRefs = [useRef(null), useRef(null), useRef(null), useRef(null)];
@@ -116,7 +119,7 @@ function DeliveryPinWidget({ onPinComplete }) {
     // Trigger complete callback when all 4 digits are filled
     const fullPin = newPin.join("");
     if (fullPin.length === 4) {
-      setIsVerified(true);
+      setIsVerified(Boolean(expectedPin) && fullPin === String(expectedPin));
       if (onPinComplete) {
         onPinComplete(fullPin);
       }
@@ -178,6 +181,8 @@ function DeliveryPinWidget({ onPinComplete }) {
         <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
           ✓ PIN Entered: <span className="tracking-widest">{pin.join("")}</span>
         </span>
+      ) : pin.every(Boolean) ? (
+        <span className="text-[11px] font-semibold text-red-600">Release PIN does not match</span>
       ) : (
         <span className="text-[11px] text-gray-400">
           Enter all 4 digits above
@@ -189,7 +194,7 @@ function DeliveryPinWidget({ onPinComplete }) {
 
 export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
   const [enteredPin, setEnteredPin] = useState("");
-  const authentication = useSelector((state) => state.authentication.value);
+  const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
   const dispatch = useDispatch();
 
   if (!task) {
@@ -208,24 +213,23 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
     );
   }
 
-  const { details } = task;
+  const currentTask = String(selectedTask?._id) === String(task._id) ? selectedTask : task;
+  const { details } = currentTask;
+  const backendReleasePin = currentTask.security?.release_pin || "";
+  const releasePin = backendReleasePin === "1234" ? "" : backendReleasePin;
+  const isReleasePinVerified = Boolean(releasePin) && enteredPin === String(releasePin);
 
   const confirmDelivery = async () => {
     try {
       const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}confirm-delivery`,
+        `${import.meta.env.VITE_BACKEND_URL}pickup/confirmDelivery`,
         {
-          taskId: task?._id,
+          taskId: currentTask._id,
           releasePin: enteredPin,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${authentication?.token}`,
-          },
         }
       );
       if (onConfirmDelivered) {
-        await onConfirmDelivered({ ...task, releasePin: enteredPin, responseData: response.data });
+        await onConfirmDelivered({ ...currentTask, releasePin: enteredPin, responseData: response.data });
       }
     } catch (error) {
       const serverMessage = error.response?.data?.message;
@@ -276,15 +280,17 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
       </div>
 
       {/* Paytm Gateway UPI QR Code Widget */}
-      <PaytmQRWidget qrUrl={details?.qr_code_url} />
+      <PaytmQRWidget task={currentTask} />
 
       {/* 4-Digit Delivery Release PIN Verification Widget */}
-      <DeliveryPinWidget onPinComplete={(pinStr) => setEnteredPin(pinStr)} />
+      <DeliveryPinWidget expectedPin={releasePin} onPinComplete={setEnteredPin} />
 
       {/* Slide to Confirm Delivered Slider */}
       <ConfirmSlider
         text="Slide right to confirm Delivered >>"
         onConfirm={confirmDelivery}
+        disabled={!isReleasePinVerified}
+        disabledText="Verify release PIN to unlock >>"
         trackBgClass="bg-emerald-400"
         knobBgClass="bg-emerald-600 hover:bg-emerald-700"
       />

@@ -5,6 +5,7 @@ export default function VisualTracker({
   timestamps = {},
   isEmbedded = false,
   onPickedClick,
+  onPaidClick,
 }) {
   const [isOpen, setIsOpen] = useState(false); // Initially hidden
   const [activeTooltipId, setActiveTooltipId] = useState(null); // Mobile touch support for tooltips
@@ -145,9 +146,12 @@ export default function VisualTracker({
     if (stepId === "PICKED_UP" && onPickedClick) {
       onPickedClick();
     }
+    if (stepId === "PAID" && onPaidClick) {
+      onPaidClick();
+    }
   };
 
-  // 5 Vertical Milestones using icons from /assets/
+  // Vertical milestones using icons from /assets/
   const steps = [
     {
       id: "PENDING",
@@ -174,10 +178,16 @@ export default function VisualTracker({
       defaultTime: "10:35 AM",
     },
     {
+      id: "PAID",
+      label: "Paid",
+      icon: "/assets/paid.png",
+      defaultTime: "10:40 AM",
+    },
+    {
       id: "DELIVERED",
       label: "Delivered",
       icon: "/assets/delivered.png",
-      defaultTime: "10:42 AM",
+      defaultTime: "10:45 AM",
     },
   ];
 
@@ -189,7 +199,7 @@ export default function VisualTracker({
     if (u === "PICKED") return "PICKED_UP";
     return u;
   };
-  const statusOrder = ["PENDING", "ACCEPTED", "PICKED_UP", "ARRIVED", "DELIVERED"];
+  const statusOrder = ["PENDING", "ACCEPTED", "PICKED_UP", "ARRIVED", "PAID", "DELIVERED"];
   const currentStepIndex = statusOrder.indexOf(formatStatus(currentStatus));
   const activeIndex = currentStepIndex !== -1 ? currentStepIndex : 0;
 

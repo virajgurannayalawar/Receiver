@@ -1,13 +1,14 @@
-import React from "react";
 import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
+import { updateSelectedPickup } from "../../redux/selectedPickup.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 
 export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
   const authentication = useSelector((state) => state.authentication.value);
+  const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
   const dispatch = useDispatch();
 
   if (!task) {
@@ -26,23 +27,32 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
     );
   }
 
-  const { details, requester_id } = task;
+  const currentTask = String(selectedTask?._id) === String(task._id) ? selectedTask : task;
+  const { details, requester_id } = currentTask;
+  const isArrivalConfirmed = ["ARRIVED", "DELIVERED", "COMPLETED", "PAID"].includes(
+    (currentTask.status || "").toUpperCase()
+  );
 
   const confirmArrival = async () => {
+    if (isArrivalConfirmed) return;
+
     try {
       const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}confirm-arrival`,
+        `${import.meta.env.VITE_BACKEND_URL}pickup/arrived`,
         {
-          taskId: task?._id,
+          pickupId: currentTask._id,
+          taskId: currentTask._id,
         },
         {
+          withCredentials: true,
           headers: {
             Authorization: `Bearer ${authentication?.token}`,
           },
         }
       );
+      dispatch(updateSelectedPickup(response.data.data));
       if (onConfirmArrived) {
-        await onConfirmArrived({ ...task, responseData: response.data });
+        await onConfirmArrived({ ...response.data.data, responseData: response.data });
       }
     } catch (error) {
       const serverMessage = error.response?.data?.message;
@@ -93,13 +103,21 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
         </p>
       </div>
 
-      {/* Slide to Confirm Arrived Slider */}
-      <ConfirmSlider
-        text="Slide right to confirm Arrived >>"
-        onConfirm={confirmArrival}
-        trackBgClass="bg-blue-400"
-        knobBgClass="bg-blue-600 hover:bg-blue-700"
-      />
+      {isArrivalConfirmed ? (
+        <div className="w-full py-3.5 px-4 bg-emerald-50 border border-emerald-300 rounded-xl text-center text-emerald-800 font-bold text-sm flex items-center justify-center gap-2 shadow-xs">
+          <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>Arrival Confirmed</span>
+        </div>
+      ) : (
+        <ConfirmSlider
+          text="Slide right to confirm Arrived >>"
+          onConfirm={confirmArrival}
+          trackBgClass="bg-blue-400"
+          knobBgClass="bg-blue-600 hover:bg-blue-700"
+        />
+      )}
 
       {requester_id?.phone && (
         <a

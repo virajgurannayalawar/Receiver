@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import VisualTracker from "./VisualTracker";
 import ProofImgPopup from "./proofImgPopup";
+import TransactionPopup from "./transactionPopup";
 import { socket } from "../../hooks/useSocket.js";
+import { useSelector } from "react-redux";
 
 export default function RequesterRequest({ request, onBack }) {
+    const selectedReq = useSelector((state) => state.selectedPickup.selectedReq);
     if (!request) {
         return (
             <div className="flex flex-col items-center justify-center p-6 text-center">
@@ -21,8 +24,11 @@ export default function RequesterRequest({ request, onBack }) {
     }
 
     const { details, receiver_id, status: initialStatus, createdAt, _id } = request;
+    const releasePin = selectedReq?.security?.release_pin;
+    const hasReleasePin = Boolean(releasePin && releasePin !== "1234");
 
     const [showProofPopup, setShowProofPopup] = useState(false);
+    const [showTransactionPopup, setShowTransactionPopup] = useState(false);
     const [currentStatus, setCurrentStatus] = useState(initialStatus || "PENDING");
     const [proofImgUrl, setProofImgUrl] = useState(
         details?.pickupProofUrl || request?.pickupProofUrl || ""
@@ -124,6 +130,15 @@ export default function RequesterRequest({ request, onBack }) {
         }
     };
 
+    const handlePaidMilestoneClick = () => {
+        const payment = request.payment;
+        const isPaymentComplete = payment?.status?.toUpperCase() === "PAID" && Boolean(payment.transactionId);
+
+        if (isPaymentComplete) {
+            setShowTransactionPopup(true);
+        }
+    };
+
     const getStatusBadgeColor = (statusStr) => {
         switch (statusStr?.toUpperCase()) {
             case "ACCEPTED":
@@ -175,11 +190,19 @@ export default function RequesterRequest({ request, onBack }) {
             </div>
 
             {/* Title */}
-            <div>
-                <h2 className="text-xl font-bold text-gray-800">
-                    {details?.item_name || "Pickup Request"}
-                </h2>
-                <p className="text-xs text-gray-400 mt-0.5">Request ID: {_id || "N/A"}</p>
+            <div className="flex items-start justify-between gap-3">
+                <div>
+                    <h2 className="text-xl font-bold text-gray-800">
+                        {details?.item_name || "Pickup Request"}
+                    </h2>
+                    <p className="text-xs text-gray-400 mt-0.5">Request ID: {_id || "N/A"}</p>
+                </div>
+                {hasReleasePin && (
+                    <div className="shrink-0 border border-emerald-300 bg-emerald-50 px-3 py-2 text-center">
+                        <p className="text-[10px] font-bold uppercase text-emerald-700">Release PIN</p>
+                        <p className="mt-0.5 font-mono text-lg font-bold tracking-widest text-emerald-900">{releasePin}</p>
+                    </div>
+                )}
             </div>
 
             {/* Item & Partner Summary Cards */}
@@ -345,6 +368,7 @@ export default function RequesterRequest({ request, onBack }) {
             <VisualTracker
                 currentStatus={currentStatus}
                 onPickedClick={handlePickedMilestoneClick}
+                onPaidClick={handlePaidMilestoneClick}
             />
 
             {/* Proof Image Popup Modal */}
@@ -353,6 +377,12 @@ export default function RequesterRequest({ request, onBack }) {
                 imageUrl={proofImgUrl}
                 onClose={() => setShowProofPopup(false)}
                 title={`Pickup Proof: ${details?.item_name || "Parcel"}`}
+            />
+
+            <TransactionPopup
+                isOpen={showTransactionPopup}
+                payment={request.payment}
+                onClose={() => setShowTransactionPopup(false)}
             />
         </div>
     );

@@ -65,7 +65,6 @@ const seedPickupRequests = async () => {
           pickupProofUrl: imageUrl,
         },
         security: {
-          release_pin: "1234"
         }
       });
     }
