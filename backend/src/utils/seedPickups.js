@@ -10,62 +10,63 @@ const seedPickupRequests = async () => {
   try {
     await ConnectDB();
 
-    // Find or create a user to act as requester_id
-    let user = await User.findOne();
+    // Find or create user with email sam@example.com to act as requester_id
+    let user = await User.findOne({ email: "sam@example.com" });
     if (!user) {
       user = await User.create({
-        name: "Demo Student",
-        email: "demo.student@example.com",
-        phone: "9998887770",
+        name: "Sam",
+        email: "sam@example.com",
+        phone: "9998887771",
         roles: ["requester"],
         currentRole: "requester",
       });
-      console.log("Created dummy user for seed data:", user._id);
+      console.log("Created user sam@example.com for seed data:", user._id);
     } else {
-      console.log("Using existing user for seed data:", user._id);
+      console.log("Using existing user sam@example.com for seed data:", user._id);
     }
 
-    // Optional: Clear existing PENDING requests to refresh dummy data
-    await PickUp.deleteMany({ status: "PENDING" });
-    console.log("Cleared old PENDING pickup requests.");
+    // Delete all existing pickup documents
+    await PickUp.deleteMany({});
+    console.log("Cleared all existing pickup requests.");
 
-    const vendors = ["Amazon", "Flipkart", "Swiggy", "Zomato", "Myntra", "Blue Dart", "Meesho", "Blinkit"];
-    const partners = ["Dunzo", "Shadowfax", "Delhivery", "Ekart", "Porter", "Xpressbees"];
+    const vendors = ["Amazon", "Flipkart", "Swiggy", "Zomato", "Myntra"];
+    const partners = ["Dunzo", "Shadowfax", "Delhivery", "Ekart", "Porter"];
     const items = [
-      "MacBook Pro", "Wireless Headphones", "Mechanical Keyboard", "Pizza Box", 
-      "Sneakers", "Textbooks", "Water Bottle", "Backpack", "Smartwatch", "Gaming Mouse",
-      "Winter Jacket", "Desk Lamp", "Power Bank", "Monitor Stand", "Coffee Mug",
-      "Running Shoes", "Bluetooth Speaker", "Tablet", "HDMI Cable", "Desk Pad"
+      "MacBook Pro", "Wireless Headphones", "Mechanical Keyboard", "Pizza Box", "Sneakers"
     ];
     const blocks = ["Block A", "Block B", "Block C", "Block D", "LH-1"];
     const floors = ["Ground Floor", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor"];
-    const rooms = ["101", "204", "305", "410", "502", "112", "220"];
+    const rooms = ["101", "204", "305", "410", "502"];
 
-    // Distinct arrival times (in minutes) and weights (in kg)
-    const arrivalTimes = [5, 8, 12, 15, 18, 22, 25, 28, 32, 35, 40, 45, 50, 55, 60, 65, 70, 75, 85, 95];
-    const itemWeights = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 1.2, 2.3, 3.1, 0.8, 4.2, 1.8, 2.7, 3.9, 0.6, 5.5];
+    const arrivalTimes = [15, 30, 45, 60, 90];
+    const itemWeights = [1.5, 0.8, 2.0, 1.2, 3.5];
 
+    const imageUrl = "https://res.cloudinary.com/dqm6qq81y/image/upload/v1786883607/os8d9pmeufabsvuwqlze.jpg";
     const dummyRequests = [];
 
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 5; i++) {
       dummyRequests.push({
         requester_id: user._id,
-        status: "PENDING",
+        status: "REQUESTED",
         details: {
-          vendor: vendors[i % vendors.length],
-          delivery_partner: partners[i % partners.length],
+          vendor: vendors[i],
+          delivery_partner: partners[i],
           item_name: items[i],
           item_weight: itemWeights[i],
           arrival_time: arrivalTimes[i],
-          block: blocks[i % blocks.length],
-          floor: floors[i % floors.length],
-          room: rooms[i % rooms.length],
+          block: blocks[i],
+          floor: floors[i],
+          room: rooms[i],
           currentLocation: {
             type: "Point",
             coordinates: [77.5946 + i * 0.001, 12.9716 + i * 0.001],
           },
-          screenshot_url: "https://via.placeholder.com/150",
+          screenshot_url: imageUrl,
+          pickupProofUrl: imageUrl,
         },
+        security: {
+          release_pin: "1234"
+        }
       });
     }
 

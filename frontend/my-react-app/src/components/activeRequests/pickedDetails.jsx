@@ -1,20 +1,28 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
+import { updateSelectedPickup } from "../../redux/selectedPickup.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 
-function UploadWidget({ onUploadSuccess }) {
+function UploadWidget({ onUploadSuccess, existingUrl }) {
   const [loading, setLoading] = useState(false);
   const [fileName, setFileName] = useState("");
-  const [uploadedUrl, setUploadedUrl] = useState("");
+  const [uploadedUrl, setUploadedUrl] = useState(existingUrl || "");
   const authentication = useSelector((state) => state.authentication.value);
   const fileInputRef = useRef(null);
   const dispatch = useDispatch();
 
+  useEffect(() => {
+    if (existingUrl) {
+      setUploadedUrl(existingUrl);
+    }
+  }, [existingUrl]);
+
   const uploadToCloudinary = async (file) => {
+    if (existingUrl || uploadedUrl) return; // Stop multiple uploads if URL already exists
     setLoading(true);
     try {
       const sigRes = await axios.get(
@@ -67,6 +75,7 @@ function UploadWidget({ onUploadSuccess }) {
   };
 
   const handleFileChange = (e) => {
+    if (existingUrl || uploadedUrl) return;
     const selectedFile = e.target.files[0];
     if (selectedFile) {
       setFileName(selectedFile.name);
@@ -80,13 +89,13 @@ function UploadWidget({ onUploadSuccess }) {
         Upload Pickup Proof / Receipt
       </label>
       <div
-        onClick={() => !loading && fileInputRef.current.click()}
-        className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all ${
+        onClick={() => !loading && !uploadedUrl && fileInputRef.current?.click()}
+        className={`border-2 border-dashed rounded-xl p-4 text-center transition-all ${
           loading
             ? "bg-gray-100 border-gray-300 cursor-not-allowed"
             : uploadedUrl
-            ? "bg-emerald-50/50 border-emerald-400"
-            : "border-gray-300 hover:border-amber-500 hover:bg-gray-50"
+            ? "bg-emerald-50/50 border-emerald-400 cursor-default"
+            : "border-gray-300 hover:border-amber-500 hover:bg-gray-50 cursor-pointer"
         }`}
       >
         <input
@@ -95,7 +104,7 @@ function UploadWidget({ onUploadSuccess }) {
           onChange={handleFileChange}
           accept="image/*"
           className="hidden"
-          disabled={loading}
+          disabled={loading || Boolean(uploadedUrl)}
         />
 
         {loading ? (
@@ -114,7 +123,7 @@ function UploadWidget({ onUploadSuccess }) {
               <svg className="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
-              <span>Image Uploaded Successfully!</span>
+              <span>Image Uploaded / Proof Verified!</span>
             </div>
           </div>
         ) : (
@@ -131,7 +140,10 @@ function UploadWidget({ onUploadSuccess }) {
 }
 
 export default function PickedDetails({ task, onBack, onConfirmPicked }) {
-  const [proofUrl, setProofUrl] = useState("");
+  const [uploadedProofUrl, setUploadedProofUrl] = useState("");
+  const authentication = useSelector((state) => state.authentication.value);
+  const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
+  const dispatch = useDispatch();
 
   if (!task) {
     return (
@@ -149,11 +161,53 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
     );
   }
 
-  const { details, requester_id } = task;
+  const currentTask = String(selectedTask?._id) === String(task._id) ? selectedTask : task;
+  const { details, requester_id } = currentTask;
+  const selectedProofUrl = currentTask.details?.pickupProofUrl || currentTask.pickupProofUrl || "";
+  const proofUrl = selectedProofUrl || uploadedProofUrl;
+  const isConfirmed =
+    ["PICKED_UP", "ARRIVED", "DELIVERED", "COMPLETED", "PAID"].includes(
+      (currentTask.status || "").toUpperCase()
+    ) || Boolean(selectedProofUrl);
 
-  const handleConfirmPicked = async () => {
-    if (onConfirmPicked) {
-      await onConfirmPicked({ ...task, pickupProofUrl: proofUrl });
+  const confirmPickup = async () => {
+    if (isConfirmed) return;
+    try {
+      const response = await axios.post(
+        `${import.meta.env.VITE_BACKEND_URL}pickup/picked`,
+        {
+          pickupId: currentTask._id,
+          taskId: currentTask._id,
+          pickupProofUrl: proofUrl,
+        },
+        {
+          withCredentials: true,
+          headers: {
+            Authorization: `Bearer ${authentication?.token}`,
+          },
+        }
+      );
+      dispatch(updateSelectedPickup(response.data.data));
+      if (onConfirmPicked) {
+        await onConfirmPicked({ ...currentTask, pickupProofUrl: proofUrl, responseData: response.data });
+      }
+    } catch (error) {
+      const serverMessage = error.response?.data?.message;
+
+      if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
+        dispatch(ban());
+        throw error;
+      }
+      if (serverMessage === "Device is suspected need further verification.please verify face  ") {
+        dispatch(suspect());
+        throw error;
+      }
+      if (serverMessage === "session expired") {
+        dispatch(setIsAuthenticated(false));
+        throw error;
+      }
+      console.error("Confirm pickup error:", error);
+      throw error;
     }
   };
 
@@ -187,17 +241,29 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
       </div>
 
       {/* Cloudinary Upload Widget */}
-      <UploadWidget onUploadSuccess={(url) => setProofUrl(url)} />
-
-      {/* Slide to Confirm Picked Up Slider (Locked until image is uploaded) */}
-      <ConfirmSlider
-        text="Slide right to confirm Picked Up >>"
-        disabled={!proofUrl}
-        disabledText="Upload image to unlock >>"
-        onConfirm={handleConfirmPicked}
-        trackBgClass="bg-amber-400"
-        knobBgClass="bg-red-600 hover:bg-red-700"
+      <UploadWidget
+        onUploadSuccess={setUploadedProofUrl}
+        existingUrl={proofUrl}
       />
+
+      {/* Slide to Confirm Picked Up Slider or Confirmed Badge */}
+      {isConfirmed ? (
+        <div className="w-full py-3.5 px-4 bg-emerald-50 border border-emerald-300 rounded-xl text-center text-emerald-800 font-bold text-sm flex items-center justify-center gap-2 shadow-xs">
+          <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>Pickup Already Confirmed & Verified</span>
+        </div>
+      ) : (
+        <ConfirmSlider
+          text="Slide right to confirm Picked Up >>"
+          disabled={!proofUrl}
+          disabledText="Upload image to unlock >>"
+          onConfirm={confirmPickup}
+          trackBgClass="bg-amber-400"
+          knobBgClass="bg-red-600 hover:bg-red-700"
+        />
+      )}
 
       {requester_id?.phone && (
         <a

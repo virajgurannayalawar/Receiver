@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import VisualTracker from "./VisualTracker";
+import ProofImgPopup from "./proofImgPopup";
+import { socket } from "../../hooks/useSocket.js";
 
 export default function RequesterRequest({ request, onBack }) {
     if (!request) {
@@ -18,15 +20,122 @@ export default function RequesterRequest({ request, onBack }) {
         );
     }
 
-    const { details, receiver_id, status, createdAt, _id } = request;
+    const { details, receiver_id, status: initialStatus, createdAt, _id } = request;
+
+    const [showProofPopup, setShowProofPopup] = useState(false);
+    const [currentStatus, setCurrentStatus] = useState(initialStatus || "PENDING");
+    const [proofImgUrl, setProofImgUrl] = useState(
+        details?.pickupProofUrl || request?.pickupProofUrl || ""
+    );
+    const [currentReceiver, setCurrentReceiver] = useState(receiver_id || null);
+
+    // Sync state if request prop updates
+    useEffect(() => {
+        if (request?.status) {
+            setCurrentStatus(request.status);
+        }
+        const proof = details?.pickupProofUrl || request?.pickupProofUrl;
+        if (proof) {
+            setProofImgUrl(proof);
+        }
+        setCurrentReceiver(receiver_id || null);
+    }, [request?.status, details?.pickupProofUrl, request?.pickupProofUrl, receiver_id]);
+
+    // Join private order room & listen for pickup socket events
+    useEffect(() => {
+        if (!_id || !socket) return;
+
+        const orderIdStr = String(_id);
+
+        const joinRoom = () => {
+            socket.emit("joinOrderRoom", orderIdStr);
+            console.log(`Socket joined room: order_${orderIdStr}`);
+        };
+
+        if (socket.connected) {
+            joinRoom();
+        }
+        socket.on("connect", joinRoom);
+
+        // Receiver just accepted — update status + receiver info
+        const handlePickupAccepted = (data) => {
+            const eventOrderId = String(data?.orderId || data?._id || data?.pickupReq?._id || "");
+            if (eventOrderId && eventOrderId !== orderIdStr) return;
+
+            const updatedStatus = data?.status || data?.pickupReq?.status || "ACCEPTED";
+            const updatedReceiver = data?.pickupReq?.receiver_id || data?.receiver_id || null;
+            setCurrentStatus(updatedStatus);
+            if (updatedReceiver) setCurrentReceiver(updatedReceiver);
+        };
+
+        const handlePickupDone = (data) => {
+            console.log("WebSocket pickup event received in RequesterRequest:", data);
+
+            const eventOrderId = String(data?.orderId || data?._id || data?.pickupReq?._id || "");
+            if (eventOrderId && eventOrderId !== orderIdStr) {
+                return; // Event is for a different order
+            }
+
+            const updatedStatus = data?.status || data?.pickupReq?.status || data?.data?.status || "PICKED_UP";
+            const uploadedProof =
+                data?.pickupProofUrl ||
+                data?.proofUrl ||
+                data?.details?.pickupProofUrl ||
+                data?.pickupReq?.details?.pickupProofUrl ||
+                data?.screenshot_url;
+
+            setCurrentStatus(updatedStatus);
+            if (uploadedProof) {
+                setProofImgUrl(uploadedProof);
+            }
+            // Open proof popup by default when informed via WebSocket that pickup is done
+            setShowProofPopup(true);
+        };
+
+        socket.on("pickupAccepted", handlePickupAccepted);
+        // Listen for specific order room events & global pickup events
+        socket.on(`order_${orderIdStr}:picked`, handlePickupDone);
+        socket.on("pickup:picked", handlePickupDone);
+        socket.on("pickupPicked", handlePickupDone);
+        socket.on("pickupUpdated", handlePickupDone);
+
+        return () => {
+            socket.emit("leaveOrderRoom", orderIdStr);
+            socket.off("connect", joinRoom);
+            socket.off("pickupAccepted", handlePickupAccepted);
+            socket.off(`order_${orderIdStr}:picked`, handlePickupDone);
+            socket.off("pickup:picked", handlePickupDone);
+            socket.off("pickupPicked", handlePickupDone);
+            socket.off("pickupUpdated", handlePickupDone);
+        };
+    }, [_id]);
+
+    // Handle click on Picked milestone in VisualTracker
+    const handlePickedMilestoneClick = () => {
+        const isPicked =
+            ["PICKED_UP", "ARRIVED", "DELIVERED", "COMPLETED", "PICKED"].includes(
+                (currentStatus || "").toUpperCase()
+            ) || Boolean(proofImgUrl);
+
+        if (isPicked) {
+            setShowProofPopup(true);
+        } else {
+            alert("The receiver has not picked up the parcel yet.");
+        }
+    };
 
     const getStatusBadgeColor = (statusStr) => {
         switch (statusStr?.toUpperCase()) {
             case "ACCEPTED":
                 return "bg-emerald-100 text-emerald-800";
+            case "PICKED_UP":
+            case "PICKED":
+                return "bg-purple-100 text-purple-800";
             case "PENDING":
+            case "REQUESTED":
                 return "bg-amber-100 text-amber-800";
             case "COMPLETED":
+            case "DELIVERED":
                 return "bg-blue-100 text-blue-800";
             default:
                 return "bg-gray-100 text-gray-800";
@@ -39,7 +148,7 @@ export default function RequesterRequest({ request, onBack }) {
             <div className="flex items-center justify-between border-b pb-3">
                 <button
                     onClick={onBack}
-                    className="flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900 transition"
+                    className="flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900 transition cursor-pointer"
                 >
                     <svg
                         className="w-5 h-5"
@@ -58,10 +167,10 @@ export default function RequesterRequest({ request, onBack }) {
                 </button>
                 <span
                     className={`px-3 py-1 text-xs font-bold rounded-full uppercase tracking-wide ${getStatusBadgeColor(
-                        status
+                        currentStatus
                     )}`}
                 >
-                    {status || "PENDING"}
+                    {currentStatus || "PENDING"}
                 </span>
             </div>
 
@@ -163,24 +272,24 @@ export default function RequesterRequest({ request, onBack }) {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
                     Assigned Receiver Info
                 </h3>
-                {receiver_id ? (
+                {currentReceiver ? (
                     <div className="text-xs space-y-1.5 text-gray-700">
                         <p className="flex justify-between">
                             <span className="text-gray-400">Name:</span>
                             <span className="font-semibold text-emerald-700">
-                                {receiver_id.name || "Assigned"}
+                                {currentReceiver.name || "Assigned"}
                             </span>
                         </p>
                         <p className="flex justify-between">
                             <span className="text-gray-400">Phone:</span>
                             <span className="font-semibold text-gray-800">
-                                {receiver_id.phone || "N/A"}
+                                {currentReceiver.phone || "N/A"}
                             </span>
                         </p>
                         <p className="flex justify-between">
                             <span className="text-gray-400">Email:</span>
                             <span className="font-semibold text-gray-800 truncate max-w-[200px]">
-                                {receiver_id.email || "N/A"}
+                                {currentReceiver.email || "N/A"}
                             </span>
                         </p>
                     </div>
@@ -197,11 +306,11 @@ export default function RequesterRequest({ request, onBack }) {
             {details?.screenshot_url && (
                 <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 space-y-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
-                        Pickup Screenshot / Receipt
+                        Item Screenshot
                     </span>
                     <img
                         src={details.screenshot_url}
-                        alt="Pickup screenshot"
+                        alt="Item screenshot"
                         className="w-full max-h-48 object-cover rounded-lg border border-gray-200"
                     />
                 </div>
@@ -216,9 +325,9 @@ export default function RequesterRequest({ request, onBack }) {
 
             {/* Action Buttons */}
             <div className="flex gap-3 pt-2">
-                {receiver_id?.phone && (
+                {currentReceiver?.phone && (
                     <a
-                        href={`tel:${receiver_id.phone}`}
+                        href={`tel:${currentReceiver.phone}`}
                         className="flex-1 text-center py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition shadow-sm"
                     >
                         Call Receiver
@@ -226,14 +335,25 @@ export default function RequesterRequest({ request, onBack }) {
                 )}
                 <button
                     onClick={onBack}
-                    className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm rounded-xl transition"
+                    className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm rounded-xl transition cursor-pointer"
                 >
                     Close Details
                 </button>
             </div>
 
             {/* Visual Tracker (Floating at bottom right viewport) */}
-            <VisualTracker currentStatus={status} />
+            <VisualTracker
+                currentStatus={currentStatus}
+                onPickedClick={handlePickedMilestoneClick}
+            />
+
+            {/* Proof Image Popup Modal */}
+            <ProofImgPopup
+                isOpen={showProofPopup}
+                imageUrl={proofImgUrl}
+                onClose={() => setShowProofPopup(false)}
+                title={`Pickup Proof: ${details?.item_name || "Parcel"}`}
+            />
         </div>
     );
 }

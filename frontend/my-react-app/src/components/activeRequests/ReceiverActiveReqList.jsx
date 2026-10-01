@@ -1,40 +1,46 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import ReceiverTask from "./ReceiverTask.jsx";
+import useActivePickupRooms from "../../hooks/useActivePickupRooms.js";
+import { setSelectedTask } from "../../redux/selectedPickup.js";
 
 export default function Active() {
   const [activeTasks, setActiveTasks] = useState([]);
-  const [selectedTask, setSelectedTask] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const dispatch = useDispatch();
+  const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
+
+  const fetchActiveTasks = useCallback(async () => {
+    try {
+      const response = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL}pickup/activeTask`,
+        { withCredentials: true }
+      );
+      if (response.data.activeTasks) {
+        setActiveTasks(response.data.activeTasks);
+      }
+    } catch (err) {
+      console.error("Failed to fetch active tasks:", err);
+      setError("Failed to load active tasks");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchActiveTasks = async () => {
-      try {
-        const response = await axios.get(
-          `${import.meta.env.VITE_BACKEND_URL}pickup/activeTask`,
-          { withCredentials: true }
-        );
-        if (response.data.activeTasks) {
-          setActiveTasks(response.data.activeTasks);
-        }
-      } catch (err) {
-        console.error("Failed to fetch active tasks:", err);
-        setError("Failed to load active tasks");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchActiveTasks();
-  }, []);
+  }, [fetchActiveTasks]);
+
+  useActivePickupRooms(activeTasks, setActiveTasks);
 
   if (selectedTask) {
     return (
-      <ReceiverTask
-        task={selectedTask}
-        onBack={() => setSelectedTask(null)}
+        <ReceiverTask
+          task={selectedTask}
+          onBack={() => dispatch(setSelectedTask(null))}
       />
     );
   }
@@ -52,7 +58,7 @@ export default function Active() {
         activeTasks.map((task) => (
           <div
             key={task._id}
-            onClick={() => setSelectedTask(task)}
+            onClick={() => dispatch(setSelectedTask(task))}
             className="bg-white p-4 rounded-xl shadow border border-gray-100 space-y-2 cursor-pointer hover:shadow-md transition active:scale-[0.99]"
           >
             <div className="flex justify-between items-center">

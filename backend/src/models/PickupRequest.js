@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const PickUp  = new mongoose.Schema({
+const PickUp = new mongoose.Schema({
   requester_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -13,7 +13,7 @@ const PickUp  = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["REQUESTED", 'PENDING', 'ACCEPTED', 'PICKED_UP', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED'],
+    enum: ["REQUESTED", 'PENDING', 'ACCEPTED', 'PICKED_UP', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED', 'PAID'],
     default: 'PENDING',
     uppercase: true,
     trim: true
@@ -31,17 +31,17 @@ const PickUp  = new mongoose.Schema({
     },
     item_name: {
       type: String,
-      required: [true, 'item  name is required'],
+      required: [true, 'item name is required'],
       trim: true
     },
-        item_weight: {
+    item_weight: {
       type: Number,
-      required: [true, 'item  weight is required'],
+      required: [true, 'item weight is required'],
       trim: true
     },
-        arrival_time: {
+    arrival_time: {
       type: Number,
-      required: [true, 'arrival time  is required'],
+      required: [true, 'arrival time is required'],
       trim: true
     },
     block: {
@@ -73,6 +73,32 @@ const PickUp  = new mongoose.Schema({
     screenshot_url: {
       type: String,
       trim: true
+    },
+    pickupProofUrl: {
+      type: String,
+      trim: true,
+      default: ""
+    }
+  },
+  payment: {
+    status: {
+      type: String,
+      enum: ['PENDING', 'SUCCESS', 'FAILED', 'UNPAID', 'PAID'],
+      default: 'PENDING',
+      uppercase: true,
+      trim: true
+    },
+    transactionId: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    amount: {
+      type: Number,
+      default: 0
+    },
+    paidAt: {
+      type: Date
     }
   },
   security: {
@@ -94,11 +120,7 @@ const PickUp  = new mongoose.Schema({
   }
 },
   {
-
     timestamps: true
-
   })
-
-
 
 export default mongoose.model("PickUp", PickUp)

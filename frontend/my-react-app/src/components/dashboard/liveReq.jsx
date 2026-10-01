@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { setReceiverAccepted } from "../../redux/receiverAccepted";
 import { setReceiverTab } from "../../redux/receiverTab";
+import { setSelectedTask } from "../../redux/selectedPickup.js";
 
 export default function LiveReq({pickup}) {
   const [dragX, setDragX] = useState(0);
@@ -66,6 +67,7 @@ export default function LiveReq({pickup}) {
          {
            alert("accepted");
            dispatch(setReceiverAccepted(true))
+           dispatch(setSelectedTask(response.data.data));
            dispatch(setReceiverTab("active")); 
            setDragX(0);}
         } 

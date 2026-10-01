@@ -8,6 +8,7 @@ import ConnectDB from "./config/db.js";
 import authroutes from "./routes/authroutes.js"
 import uploadroutes from "./routes/uploadroutes.js"
 import pickupRoutes from "./routes/pickupRoutes.js"
+import { handlePaymentWebhook } from "./controllers/pickupController.js";
 import banCheckMiddleware from "./middleware/banCheckMiddleware.js";
 dotenv.config();
 
@@ -22,18 +23,52 @@ const io=new Server(server,{
   }
 })
 io.on("connection", (socket) => {
-    console.log("User connected");
+    console.log("User connected:", socket.id);
+
+    // Each user joins their own private room immediately after connecting
+    socket.on("joinUserRoom", (userId) => {
+        if (userId) {
+            socket.join(`user_${userId}`);
+            console.log(`Socket ${socket.id} joined personal room: user_${userId}`);
+        }
+    });
+
+    // Join room for specific order (used when opening detail modal)
+    socket.on("joinOrderRoom", (orderId) => {
+        if (orderId) {
+            const roomName = `order_${orderId}`;
+            socket.join(roomName);
+            console.log(`Socket ${socket.id} joined room: ${roomName}`);
+        }
+    });
+
+    socket.on("joinOrderRooms", (orderIds) => {
+        if (!Array.isArray(orderIds) || orderIds.length === 0) return;
+
+        const roomNames = [...new Set(orderIds.filter(Boolean).map((orderId) => `order_${orderId}`))];
+        socket.join(roomNames);
+        console.log(`Socket ${socket.id} joined active order rooms: ${roomNames.join(", ")}`);
+    });
+
+    // Leave room for specific order
+    socket.on("leaveOrderRoom", (orderId) => {
+        if (orderId) {
+            const roomName = `order_${orderId}`;
+            socket.leave(roomName);
+            console.log(`Socket ${socket.id} left room: ${roomName}`);
+        }
+    });
 
     socket.on("message", (msg) => {
         console.log(msg);
-
         io.emit("message", msg);
     });
 
     socket.on("disconnect", () => {
-        console.log("User left");
+        console.log("User disconnected:", socket.id);
     });
 });
+
 app.set("io",io)
 app.use(cors(
     {
@@ -49,8 +84,10 @@ app.get("/",(req,res)=>{
 })
 
 app.use('/auth',authroutes)
+
 app.use('/upload-signature',uploadroutes)
 app.use('/pickup',pickupRoutes)
+app.post('/api/payment-webhook', handlePaymentWebhook)
 
 
 

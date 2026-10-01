@@ -1,7 +1,15 @@
 import React from "react";
+import axios from "axios";
+import { useSelector, useDispatch } from "react-redux";
+import { ban } from "../../redux/banCheck.js";
+import { suspect } from "../../redux/checkSuspect.js";
+import { setIsAuthenticated } from "../../redux/authentication.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 
 export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
+  const authentication = useSelector((state) => state.authentication.value);
+  const dispatch = useDispatch();
+
   if (!task) {
     return (
       <div className="flex flex-col items-center justify-center p-6 text-center">
@@ -20,9 +28,39 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
 
   const { details, requester_id } = task;
 
-  const handleConfirmArrived = async () => {
-    if (onConfirmArrived) {
-      await onConfirmArrived(task);
+  const confirmArrival = async () => {
+    try {
+      const response = await axios.post(
+        `${import.meta.env.VITE_BACKEND_URL}confirm-arrival`,
+        {
+          taskId: task?._id,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${authentication?.token}`,
+          },
+        }
+      );
+      if (onConfirmArrived) {
+        await onConfirmArrived({ ...task, responseData: response.data });
+      }
+    } catch (error) {
+      const serverMessage = error.response?.data?.message;
+
+      if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
+        dispatch(ban());
+        throw error;
+      }
+      if (serverMessage === "Device is suspected need further verification.please verify face  ") {
+        dispatch(suspect());
+        throw error;
+      }
+      if (serverMessage === "session expired") {
+        dispatch(setIsAuthenticated(false));
+        throw error;
+      }
+      console.error("Confirm arrival error:", error);
+      throw error;
     }
   };
 
@@ -58,7 +96,7 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
       {/* Slide to Confirm Arrived Slider */}
       <ConfirmSlider
         text="Slide right to confirm Arrived >>"
-        onConfirm={handleConfirmArrived}
+        onConfirm={confirmArrival}
         trackBgClass="bg-blue-400"
         knobBgClass="bg-blue-600 hover:bg-blue-700"
       />

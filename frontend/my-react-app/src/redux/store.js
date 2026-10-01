@@ -10,6 +10,7 @@ import  requesterRequestedReducer  from './requesterRequested.js'
 import  receiverAcceptedReducer  from './receiverAccepted.js'
 import receiverTabReducer from "./receiverTab.js"
 import requesterTabReducer from "./requesterTab.js"
+import selectedPickupReducer from "./selectedPickup.js"
  
 
 export default configureStore({
@@ -24,7 +25,8 @@ export default configureStore({
            requesterRequested:requesterRequestedReducer,
            receiverAccepted:receiverAcceptedReducer, 
            receiverTab:receiverTabReducer,
-           requesterTab:requesterTabReducer
+           requesterTab:requesterTabReducer,
+           selectedPickup:selectedPickupReducer
 
 
  }

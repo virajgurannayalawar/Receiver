@@ -17,6 +17,7 @@ import { setIsAuthenticated ,setUserData } from "./redux/authentication.js";
 import { setDeviceFingerPrint } from "./redux/deviceFingerPrint.js";
 import { setLocation } from "./redux/location.js";
 import { setRole } from "./redux/role.js";
+import { joinUserRoom } from "./hooks/useSocket.js";
 import axios from "axios";
 
 
@@ -44,6 +45,8 @@ function App() {
           dispatch(setIsAuthenticated(true));
           if (response.data.user) {
             dispatch(setUserData(response.data.user));
+            // Join personal socket room so backend can send targeted events
+            joinUserRoom(response.data.user.id);
           }
         }
        

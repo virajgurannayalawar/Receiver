@@ -1,40 +1,46 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import RequesterRequest from "./RequesterRequest.jsx";
+import useActivePickupRooms from "../../hooks/useActivePickupRooms.js";
+import { setSelectedReq } from "../../redux/selectedPickup.js";
 
 export default function Active() {
   const [activeReqs, setActiveReqs] = useState([]);
-  const [selectedReq, setSelectedReq] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const dispatch = useDispatch();
+  const selectedReq = useSelector((state) => state.selectedPickup.selectedReq);
+
+  const fetchActiveRequests = useCallback(async () => {
+    try {
+      const response = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL}pickup/activeReq`,
+        { withCredentials: true }
+      );
+      if (response.data.activeReqs) {
+        setActiveReqs(response.data.activeReqs);
+      }
+    } catch (err) {
+      console.error("Failed to fetch active requests:", err);
+      setError("Failed to load active requests");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchActiveRequests = async () => {
-      try {
-        const response = await axios.get(
-          `${import.meta.env.VITE_BACKEND_URL}pickup/activeReq`,
-          { withCredentials: true }
-        );
-        if (response.data.activeReqs) {
-          setActiveReqs(response.data.activeReqs);
-        }
-      } catch (err) {
-        console.error("Failed to fetch active requests:", err);
-        setError("Failed to load active requests");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchActiveRequests();
-  }, []);
+  }, [fetchActiveRequests]);
+
+  useActivePickupRooms(activeReqs, setActiveReqs);
 
   if (selectedReq) {
     return (
-      <RequesterRequest
-        request={selectedReq}
-        onBack={() => setSelectedReq(null)}
+        <RequesterRequest
+          request={selectedReq}
+          onBack={() => dispatch(setSelectedReq(null))}
       />
     );
   }
@@ -52,7 +58,7 @@ export default function Active() {
         activeReqs.map((req) => (
           <div
             key={req._id}
-            onClick={() => setSelectedReq(req)}
+            onClick={() => dispatch(setSelectedReq(req))}
             className="bg-white p-4 rounded-xl shadow border border-gray-100 space-y-2 cursor-pointer hover:shadow-md transition active:scale-[0.99]"
           >
             <div className="flex justify-between items-center">

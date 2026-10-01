@@ -4,6 +4,7 @@ export default function VisualTracker({
   currentStatus = "PENDING",
   timestamps = {},
   isEmbedded = false,
+  onPickedClick,
 }) {
   const [isOpen, setIsOpen] = useState(false); // Initially hidden
   const [activeTooltipId, setActiveTooltipId] = useState(null); // Mobile touch support for tooltips
@@ -141,6 +142,9 @@ export default function VisualTracker({
   const handleMilestoneTap = (stepId, e) => {
     e.stopPropagation();
     setActiveTooltipId((prev) => (prev === stepId ? null : stepId));
+    if (stepId === "PICKED_UP" && onPickedClick) {
+      onPickedClick();
+    }
   };
 
   // 5 Vertical Milestones using icons from /assets/
@@ -178,8 +182,9 @@ export default function VisualTracker({
   ];
 
   const formatStatus = (s) => {
-    if (!s) return "";
+    if (!s) return "PENDING";
     const u = s.toUpperCase();
+    if (u === "REQUESTED") return "PENDING";
     if (u === "COMPLETED") return "DELIVERED";
     if (u === "PICKED") return "PICKED_UP";
     return u;
