@@ -479,7 +479,12 @@ export default function Login() {
                 roles: "requester"
             }
             )
-            dispatch(setIsAuthenticated(true))
+            if(response.data) {
+
+                dispatch(setIsAuthenticated(true))
+            }else{
+                console.log(response);
+            }
             
 
         } catch (error) {

@@ -83,6 +83,8 @@ export default function RequesterRequest({ request, onBack }) {
             }
 
             const updatedStatus = data?.status || data?.pickupReq?.status || data?.data?.status || "PICKED_UP";
+            const normalizedStatus = updatedStatus.toUpperCase();
+            const payment = data?.payment || data?.pickupReq?.payment || data?.data?.payment;
             const uploadedProof =
                 data?.pickupProofUrl ||
                 data?.proofUrl ||
@@ -94,8 +96,14 @@ export default function RequesterRequest({ request, onBack }) {
             if (uploadedProof) {
                 setProofImgUrl(uploadedProof);
             }
-            // Open proof popup by default when informed via WebSocket that pickup is done
-            setShowProofPopup(true);
+
+            if (normalizedStatus === "PAID" && payment?.status?.toUpperCase() === "PAID" && payment.transactionId) {
+                setShowProofPopup(false);
+                setShowTransactionPopup(true);
+            } else if (["PICKED_UP", "PICKED"].includes(normalizedStatus)) {
+                setShowTransactionPopup(false);
+                setShowProofPopup(true);
+            }
         };
 
         socket.on("pickupAccepted", handlePickupAccepted);
@@ -131,7 +139,7 @@ export default function RequesterRequest({ request, onBack }) {
     };
 
     const handlePaidMilestoneClick = () => {
-        const payment = request.payment;
+        const payment = selectedReq?.payment || request.payment;
         const isPaymentComplete = payment?.status?.toUpperCase() === "PAID" && Boolean(payment.transactionId);
 
         if (isPaymentComplete) {

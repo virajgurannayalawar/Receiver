@@ -136,17 +136,34 @@ if (loading) {
 
         <div>
             {urgentAuthentication && (<Login/>)}
-            {!isBanned ? (<>
-                {!isSuspected ? (<>
+            
+            {!isBanned ? 
+            
+            //if not banned
+            
+            (<>
+                {!isSuspected ? 
+                //if not suspected
+                (<>
                     {!authentication.isAuthenticated && (
                         <Authenticate/>)}
                     {authentication.isAuthenticated && (
                         <RoleSetter/>)}
-                </>) : (<div><h1>your device is suspected for fraud, login again with extra verification</h1>
+                </>) : 
+                //if suspected
+                
+                (<div><h1>your device is suspected for fraud, login again with extra verification</h1>
                     <button onClick={() => setUrgentAuthentication(true)}>verify device now</button>
                 </div>)}</>
 
-            ) : (<div>your device is banned for attempting the fraud </div>)}
+            ) : 
+            
+            //if banned
+            
+            (<div>your device is banned for attempting the fraud </div>)
+            
+            }
+
         </div>
     )
 }

@@ -6,7 +6,6 @@ import { useSelector } from "react-redux";
 export default function PaytmQRWidget({ task }) {
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
   const currentTask = String(selectedTask?._id) === String(task?._id) ? selectedTask : task;
-  const [amount, setAmount] = useState(currentTask?.payment?.amount || "");
   const [qrString, setQrString] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -17,9 +16,8 @@ export default function PaytmQRWidget({ task }) {
   const isFailed = paymentStatus === "FAILED";
 
   const createQr = async () => {
-    const paymentAmount = Number(amount);
-    if (!currentTask?._id || !Number.isFinite(paymentAmount) || paymentAmount <= 0) {
-      setError("Enter a valid payment amount.");
+    if (!currentTask?._id) {
+      setError("Pickup order is not available.");
       return;
     }
 
@@ -28,7 +26,7 @@ export default function PaytmQRWidget({ task }) {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/receivePayment`,
-        { orderId: currentTask._id, amount: paymentAmount }
+        { orderId: currentTask._id }
       );
 
       setQrString(response.data.qrString);
@@ -55,19 +53,6 @@ export default function PaytmQRWidget({ task }) {
         <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Paytm Payment</span>
         <span className="text-[10px] font-extrabold px-2 py-0.5 bg-blue-100 text-blue-800 uppercase">UPI QR</span>
       </div>
-
-      <label className="block text-xs font-semibold text-gray-600">
-        Amount (INR)
-        <input
-          type="number"
-          min="1"
-          step="0.01"
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-          disabled={Boolean(qrString) && !isFailed}
-          className="mt-1 w-full border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-        />
-      </label>
 
       {qrString && !isFailed && (
         <div className="flex justify-center bg-white p-3 border border-gray-200">

@@ -10,7 +10,7 @@ const router = Router();
 // router.post("/google_login",isAdmin,GoogleLogin);
 
 
-router.post("/register", registerUser);
+router.post("/register", registerUser); 
 router.post("/login", loginUser);
 router.post("/google_login", GoogleLogin);
 router.get("/logout", jwtAuth, (req, res) => {

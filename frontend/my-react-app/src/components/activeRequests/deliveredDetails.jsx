@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
+import { updateSelectedPickup } from "../../redux/selectedPickup.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 import PaytmQRWidget from "./PaytmQRWidget.jsx";
 
@@ -218,6 +219,9 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
   const backendReleasePin = currentTask.security?.release_pin || "";
   const releasePin = backendReleasePin === "1234" ? "" : backendReleasePin;
   const isReleasePinVerified = Boolean(releasePin) && enteredPin === String(releasePin);
+  const isDeliveryCompleted = ["DELIVERED", "COMPLETED"].includes(
+    String(currentTask.status || "").toUpperCase()
+  );
 
   const confirmDelivery = async () => {
     try {
@@ -228,6 +232,9 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
           releasePin: enteredPin,
         }
       );
+      if (response.data?.data) {
+        dispatch(updateSelectedPickup(response.data.data));
+      }
       if (onConfirmDelivered) {
         await onConfirmDelivered({ ...currentTask, releasePin: enteredPin, responseData: response.data });
       }
@@ -282,18 +289,22 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
       {/* Paytm Gateway UPI QR Code Widget */}
       <PaytmQRWidget task={currentTask} />
 
-      {/* 4-Digit Delivery Release PIN Verification Widget */}
-      <DeliveryPinWidget expectedPin={releasePin} onPinComplete={setEnteredPin} />
+      {!isDeliveryCompleted && (
+        <>
+          {/* 4-Digit Delivery Release PIN Verification Widget */}
+          <DeliveryPinWidget expectedPin={releasePin} onPinComplete={setEnteredPin} />
 
-      {/* Slide to Confirm Delivered Slider */}
-      <ConfirmSlider
-        text="Slide right to confirm Delivered >>"
-        onConfirm={confirmDelivery}
-        disabled={!isReleasePinVerified}
-        disabledText="Verify release PIN to unlock >>"
-        trackBgClass="bg-emerald-400"
-        knobBgClass="bg-emerald-600 hover:bg-emerald-700"
-      />
+          {/* Slide to Confirm Delivered Slider */}
+          <ConfirmSlider
+            text="Slide right to confirm Delivered >>"
+            onConfirm={confirmDelivery}
+            disabled={!isReleasePinVerified}
+            disabledText="Verify release PIN to unlock >>"
+            trackBgClass="bg-emerald-400"
+            knobBgClass="bg-emerald-600 hover:bg-emerald-700"
+          />
+        </>
+      )}
 
       {onBack && (
         <button

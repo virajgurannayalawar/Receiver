@@ -224,12 +224,20 @@ export const fetchActiveReq = async (req, res) => {
 // Receive payment and generate QR code payload from Payment Gateway
 export const receivePayment = async (req, res) => {
   try {
-    const { orderId, amount } = req.body;
+    const { orderId } = req.body;
+    const amount = Number(process.env.AMOUNT);
 
-    if (!orderId || amount === undefined || amount === null) {
+    if (!orderId) {
       return res.status(400).json({
         success: false,
-        message: "orderId and amount are required",
+        message: "orderId is required",
+      });
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(500).json({
+        success: false,
+        message: "A valid AMOUNT must be configured on the server",
       });
     }
 
@@ -258,7 +266,7 @@ export const receivePayment = async (req, res) => {
       qrString: data.qrString,
       transactionId: data.transactionId,
       orderId: data.orderId,
-      amount: data.amount,
+      amount,
       data: data,
     });
   } catch (error) {

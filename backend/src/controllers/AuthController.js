@@ -95,6 +95,7 @@ export const registerUser = async (req, res) => {
       .json({ message: "User registered successfully" });
   } catch (error) {
     console.error("Error in registerUser:", error);
+    
     return res.status(500).json({ message: "Internal server error" });
   }
 }
@@ -105,7 +106,7 @@ export const loginUser = async (req, res) => {
   if (!req.suspected_device) {
     try {
 
-
+      
       if (!email || !password) {
         return res.status(400).json({ message: "Email and password are required" });
       }
@@ -116,7 +117,7 @@ export const loginUser = async (req, res) => {
       const isPassword = await bcrypt.compare(password, user.password)
       if (!isPassword) {
         return res.status(401).json({ message: "Invalid password" });
-      }
+      } 
       const token = generateToken(user)
       user.token_version = user.token_version + 1
       await user.save()
