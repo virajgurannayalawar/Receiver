@@ -13,6 +13,7 @@ export const useAuth = () => {
 
 
     const dispatch = useDispatch()
+    const authentication = useSelector((state) => state.authentication.value)
 
 
 
@@ -63,7 +64,7 @@ export const useAuth = () => {
             console.log("Request completed");
         }
 
-    })
+    }, [dispatch])
 
     const validateUser = useCallback(async (data) => {
         try {
@@ -97,7 +98,7 @@ export const useAuth = () => {
 
 
 
-    })
+    }, [dispatch])
 
     const extraValidateUser = useCallback(async (data) => {
         try {
@@ -123,7 +124,7 @@ export const useAuth = () => {
         } finally {
             console.log("Request completed");
         }
-    })
+    }, [dispatch])
     const verifySession = useCallback(async () => {
       try {
         const response = await axios.get(
@@ -158,7 +159,7 @@ export const useAuth = () => {
       } finally {
         setLoading(false);
       }
-    })
+    }, [dispatch])
     const checkRole = useCallback(async () => {
           if (!authentication.isAuthenticated) return;
           try {
@@ -171,12 +172,12 @@ export const useAuth = () => {
           } catch (error) {
             console.error("Failed to fetch current role mode:", error);
           }
-        })
+        }, [dispatch, authentication.isAuthenticated])
     const changeMode = useCallback(async () => {
       return axios.get(`${import.meta.env.VITE_BACKEND_URL}auth/changeMode`);
-    })
+    }, [])
     const logoutUser = useCallback(async () => {
       return axios.get(`${import.meta.env.VITE_BACKEND_URL}auth/logout`);
-    })
+    }, [])
  return {saveUser,validateUser,extraValidateUser,verifySession,checkRole,changeMode,logoutUser};
 }

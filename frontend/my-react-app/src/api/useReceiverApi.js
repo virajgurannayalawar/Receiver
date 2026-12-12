@@ -7,21 +7,21 @@ export const useReceiverApi = () => {
       `${import.meta.env.VITE_BACKEND_URL}pickup/fetchRequests`,
       { withCredentials: true }
     );
-  });
+  }, []);
 
   const fetchActiveTasks = useCallback(async () => {
     return axios.get(
       `${import.meta.env.VITE_BACKEND_URL}pickup/activeTask`,
       { withCredentials: true }
     );
-  });
+  }, []);
 
   const acceptPickup = useCallback(async (pickupId) => {
     return axios.post(
       `${import.meta.env.VITE_BACKEND_URL}pickup/accepted`,
       { pickupId }
     );
-  });
+  }, []);
 
   const confirmArrival = useCallback(async (data, config) => {
     return axios.post(
@@ -29,7 +29,7 @@ export const useReceiverApi = () => {
       data,
       config
     );
-  });
+  }, []);
 
   const confirmPickup = useCallback(async (data, config) => {
     return axios.post(
@@ -37,21 +37,21 @@ export const useReceiverApi = () => {
       data,
       config
     );
-  });
+  }, []);
 
   const confirmDelivery = useCallback(async (data) => {
     return axios.post(
       `${import.meta.env.VITE_BACKEND_URL}pickup/confirmDelivery`,
       data
     );
-  });
+  }, []);
 
   const receivePayment = useCallback(async (orderId) => {
     return axios.post(
       `${import.meta.env.VITE_BACKEND_URL}pickup/receivePayment`,
       { orderId }
     );
-  });
+  }, []);
 
   const getUploadSignature = useCallback(async (token) => {
     return axios.get(
@@ -62,7 +62,7 @@ export const useReceiverApi = () => {
         },
       }
     );
-  });
+  }, []);
 
   const uploadToCloudinary = useCallback(async (data, config) => {
     return axios.post(
@@ -70,7 +70,7 @@ export const useReceiverApi = () => {
       data,
       config
     );
-  });
+  }, []);
 
   return {
     fetchPickupRequests,

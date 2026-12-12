@@ -26,7 +26,7 @@ export default function Active() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchActiveRequestsApi]);
 
   useEffect(() => {
     fetchActiveRequests();

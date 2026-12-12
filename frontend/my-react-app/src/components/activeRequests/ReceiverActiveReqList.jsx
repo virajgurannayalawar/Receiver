@@ -26,7 +26,7 @@ export default function Active() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchActiveTasks]);
 
   useEffect(() => {
     fetchTasks();
