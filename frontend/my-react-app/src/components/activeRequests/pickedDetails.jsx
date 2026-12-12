@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
-import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
 import { updateSelectedPickup } from "../../redux/selectedPickup.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
+import { useReceiverApi } from "../../api/useReceiverApi.js";
 
 function UploadWidget({ onUploadSuccess, existingUrl }) {
   const [loading, setLoading] = useState(false);
@@ -14,6 +14,7 @@ function UploadWidget({ onUploadSuccess, existingUrl }) {
   const authentication = useSelector((state) => state.authentication.value);
   const fileInputRef = useRef(null);
   const dispatch = useDispatch();
+  const { getUploadSignature, uploadToCloudinary: uploadToCloudinaryApi } = useReceiverApi();
 
   useEffect(() => {
     if (existingUrl) {
@@ -25,14 +26,7 @@ function UploadWidget({ onUploadSuccess, existingUrl }) {
     if (existingUrl || uploadedUrl) return; // Stop multiple uploads if URL already exists
     setLoading(true);
     try {
-      const sigRes = await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}upload-signature`,
-        {
-          headers: {
-            Authorization: `Bearer ${authentication?.token}`,
-          },
-        }
-      );
+      const sigRes = await getUploadSignature(authentication?.token);
       const { signature, timestamp, apiKey } = sigRes.data;
 
       const data = new FormData();
@@ -41,11 +35,7 @@ function UploadWidget({ onUploadSuccess, existingUrl }) {
       data.append("timestamp", timestamp);
       data.append("api_key", apiKey);
 
-      const res = await axios.post(
-        `https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`,
-        data,
-        { withCredentials: false }
-      );
+      const res = await uploadToCloudinaryApi(data, { withCredentials: false });
 
       const url = res.data.secure_url;
       setUploadedUrl(url);
@@ -144,6 +134,7 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
   const authentication = useSelector((state) => state.authentication.value);
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
   const dispatch = useDispatch();
+  const { confirmPickup: confirmPickupApi } = useReceiverApi();
 
   if (!task) {
     return (
@@ -173,8 +164,7 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
   const confirmPickup = async () => {
     if (isConfirmed) return;
     try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}pickup/picked`,
+      const response = await confirmPickupApi(
         {
           pickupId: currentTask._id,
           taskId: currentTask._id,

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import axios from "axios";
 import { QRCodeSVG } from "qrcode.react";
 import { useSelector } from "react-redux";
+import { useReceiverApi } from "../../api/useReceiverApi.js";
 
 export default function PaytmQRWidget({ task }) {
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
@@ -9,6 +9,7 @@ export default function PaytmQRWidget({ task }) {
   const [qrString, setQrString] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const { receivePayment } = useReceiverApi();
 
   const payment = currentTask?.payment || {};
   const paymentStatus = payment.status?.toUpperCase();
@@ -24,10 +25,7 @@ export default function PaytmQRWidget({ task }) {
     setIsLoading(true);
     setError("");
     try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}pickup/receivePayment`,
-        { orderId: currentTask._id }
-      );
+      const response = await receivePayment(currentTask._id);
 
       setQrString(response.data.qrString);
     } catch (requestError) {

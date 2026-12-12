@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import axios from "axios";
 import { useSelector, useDispatch } from 'react-redux';
+import { useRequesterApi } from "../../api/useRequesterApi.js";
 import { ban } from "../../redux/banCheck.js";
 import { suspect, unSuspect } from "../../redux/checkSuspect.js"
 import { setIsAuthenticated } from "../../redux/authentication.js";
@@ -38,20 +38,13 @@ function UploadWidget({ setFormData }) {
     const authentication = useSelector(state => state.authentication.value)
     const fileInputRef = useRef(null);
     const dispatch = useDispatch();
+    const { getUploadSignature, uploadToCloudinary: uploadToCloudinaryApi } = useRequesterApi();
 
     const uploadToCloudinary = async (file) => {
         setLoading(true);
         try {
 
-            const sigRes = await axios.get(
-                `${import.meta.env.VITE_BACKEND_URL}upload-signature`,
-                {
-                    headers: {
-
-                        Authorization: `Bearer ${authentication.token}`
-                    }
-                }
-            );
+            const sigRes = await getUploadSignature(authentication.token);
             const { signature, timestamp, apiKey } = sigRes.data;
 
 
@@ -62,7 +55,7 @@ function UploadWidget({ setFormData }) {
             data.append("api_key", apiKey);
 
 
-            const res = await axios.post(`https://api.cloudinary.com/v1_1/${import.meta.env.VITE_CLOUDINARY_CLOUD_NAME}/image/upload`, data, { withCredentials: false });
+            const res = await uploadToCloudinaryApi(data, { withCredentials: false });
 
 
             setFormData(prev => ({ ...prev, screenshot_url: res.data.secure_url }));
@@ -332,16 +325,17 @@ export default function ReqPickup() {
     const location = useSelector(state => state.location.value);
 
     const dispatch = useDispatch();
+    const { savePickupRequest } = useRequesterApi();
 
     useEffect(() => {
         if (currentStep === 'SUCCESS') {
             savePickupReq();
         }
-    }, [currentStep]);
+    }, [currentStep, savePickupRequest]);
 
     const savePickupReq = async () => {
         try {
-            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}pickup/newRequest/`, {
+            const response = await savePickupRequest({
                 token: authentication.token,
                 vendor: formData.vendor,
                 delivery_partner: formData.delivery_partner,

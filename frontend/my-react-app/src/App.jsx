@@ -1,24 +1,16 @@
 import React, { use } from "react";
 import { useEffect } from "react";
 import { useState } from "react";
-import { useRef } from "react";
 import Authenticate from "./components/authentication/authenticate.jsx";
 import RoleSetter from "./components/RoleSetter.jsx";
 import Login from "./components/authentication/login.jsx"
 
-
-
-
+ 
 import FingerprintJS from '@fingerprintjs/fingerprintjs'
 import { useSelector, useDispatch } from 'react-redux'
-import { ban, unBan } from "./redux/banCheck.js"
-import { suspect, unSuspect } from "./redux/checkSuspect.js"
-import { setIsAuthenticated ,setUserData } from "./redux/authentication.js";
 import { setDeviceFingerPrint } from "./redux/deviceFingerPrint.js";
-import { setLocation } from "./redux/location.js";
-import { setRole } from "./redux/role.js";
-import { joinUserRoom } from "./hooks/useSocket.js";
-import axios from "axios";
+ 
+import { useAuth } from "./api/useAuth.js";
 
 
 function App() {
@@ -29,70 +21,21 @@ function App() {
     const dispatch = useDispatch()
     const [urgentAuthentication, setUrgentAuthentication] = useState(false)
     const authentication = useSelector(state => state.authentication.value)
-    const deviceFingerPrint = useSelector(state => state.deviceFingerPrint.value)
+    const {verifySession,checkRole}=useAuth()
 
     axios.defaults.withCredentials=true;
 
 
     // Verify User Session
   useEffect(() => {
-    const verifySession = async () => {
-      try {
-        const response = await axios.get(
-          `${import.meta.env.VITE_BACKEND_URL}auth/check-auth`
-        );
-        if (response.data.isAuthenticated) {
-          dispatch(setIsAuthenticated(true));
-          if (response.data.user) {
-            dispatch(setUserData(response.data.user));
-            // Join personal socket room so backend can send targeted events
-            joinUserRoom(response.data.user.id);
-          }
-        }
-       
-      } catch (error) {
-        const serverMessage = error.response?.data?.message;
-
-        if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
-          dispatch(ban());
-          return;
-        }
-
-        if (serverMessage === "Device is suspected need further verification.please verify face  ") {
-          dispatch(suspect());
-          return;
-        }
-        if (serverMessage === "session expired") {
-          dispatch(setIsAuthenticated(false));
-          return;
-        }
-        console.error(error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
+    
     verifySession();
-  }, [dispatch]);
+  }, [ verifySession]);
 
   // Check Role Mode from backend and sync with Redux
   useEffect(() => {
-    const checkRole = async () => {
-      if (!authentication.isAuthenticated) return;
-      try {
-        const response = await axios.get(
-          `${import.meta.env.VITE_BACKEND_URL}auth/checkRole`
-        );
-        if (response.data.currentRole) {
-          dispatch(setRole(response.data.currentRole));
-        }
-      } catch (error) {
-        console.error("Failed to fetch current role mode:", error);
-      }
-    };
-
     checkRole();
-  }, [authentication.isAuthenticated, dispatch]);
+  }, [authentication.isAuthenticated  ,checkRole]);
 
   useEffect(() => {
 

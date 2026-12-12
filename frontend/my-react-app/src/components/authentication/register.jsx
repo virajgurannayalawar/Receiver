@@ -1,15 +1,11 @@
 import { useEffect } from "react";
 import { useState } from "react";
 import { useRef } from "react";
-import axios from "axios";
 import * as faceapi from "@vladmandic/face-api";
 import { auth } from "../../config/fireBase";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
 import { useSelector, useDispatch } from 'react-redux'
-import {ban,unBan} from "../../redux/banCheck.js"
-import {suspect,unSuspect} from "../../redux/checkSuspect.js"
-import { setIsAuthenticated } from "../../redux/authentication.js";
-
+import { useAuth } from "../../api/useAuth.js";
 
 
 
@@ -363,17 +359,14 @@ export default function Register() {
     const [firebase_id_token, setFirebase_id_token] = useState(null)
     const recaptchaVerifierRef = useRef(null)
     const [formData, setFormData] = useState({
-    
+        
         name: "",
         phone: "",
         email: "",
         password: "",
     })
-     const isBanned = useSelector(state => state.banCheck.value)
-     const isSuspected = useSelector(state => state.checkSuspect.value)
-     const deviceFingerPrint=useSelector(state=>state.deviceFingerPrint.value)
-     const dispatch = useDispatch()
-
+    const {saveUser}=useAuth();
+    const deviceFingerPrint=useSelector(state=>state.deviceFingerPrint.value)
     useEffect(() => {
         if (!recaptchaVerifierRef.current) {
             try {
@@ -404,11 +397,32 @@ export default function Register() {
         };
 
     }, []);
+
     useEffect(() => {
         if (currentStep === 'SUCCESS') {
-            saveUser();
+            const data={
+
+                id: null,
+                phone: formData.phone,
+                email: formData.email,
+                password: formData.password,
+                name: formData.name,
+                google: null,
+                security: {
+                    device_fingerprint: deviceFingerPrint,
+                    firebase_id_token: firebase_id_token,
+                    fcm_token: fcm_token,
+                    face_verification: {
+                        is_registered: true
+                        ,
+                        biometric_template_id: biometric_template_id
+                    }
+                },
+                roles: "requester"
+            }
+            saveUser(data);
         }
-    }, [currentStep]);
+    }, [currentStep,saveUser]);
 
 
     

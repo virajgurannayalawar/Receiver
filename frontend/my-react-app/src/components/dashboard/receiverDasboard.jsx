@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import axios from "axios";
+import { useReceiverApi } from "../../api/useReceiverApi.js";
+import { useAuth } from "../../api/useAuth.js";
 import useSocket from "../../hooks/useSocket.js";
 import { setPickupReqs } from "../../redux/pickupReq.js";
 
@@ -23,6 +24,8 @@ export default function Dashboard() {
   const locationState = useSelector((state) => state.location.value);
   const pickupReqs = useSelector((state) => state.pickupReqs.value);
   const dispatch = useDispatch();
+  const { fetchPickupRequests: fetchPickupRequestsApi } = useReceiverApi();
+  const { changeMode: changeModeApi, logoutUser: logoutUserApi } = useAuth();
 
 
 
@@ -70,17 +73,12 @@ export default function Dashboard() {
       },
       { timeout: 10000 }
     );
-  }, [dispatch]);
+  }, [dispatch, fetchPickupRequestsApi]);
 
   useEffect(() => {
     const fetchPickupRequests = async () => {
       try {
-        const response = await axios.get(
-          `${import.meta.env.VITE_BACKEND_URL}pickup/fetchRequests`,
-          {
-            withCredentials: true,
-          }
-        );
+        const response = await fetchPickupRequestsApi();
 
         dispatch(setPickupReqs(response.data.pickupReqs));
       } catch (err) {
@@ -122,9 +120,7 @@ export default function Dashboard() {
   // Logout Action
   const logoutUser = async () => {
     try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}auth/logout`
-      );
+      const response = await logoutUserApi();
       if (response) {
         dispatch(setIsAuthenticated(false));
       }
@@ -156,9 +152,7 @@ export default function Dashboard() {
   const changeMode = async () => {
 
     try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}auth/changeMode`
-      );
+      const response = await changeModeApi();
       if (response.data.currentRole) {
         dispatch(setRole(response.data.currentRole));
       }

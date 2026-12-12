@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import axios from "axios";
 import useSocket from "../../hooks/useSocket.js";
 
 //actions

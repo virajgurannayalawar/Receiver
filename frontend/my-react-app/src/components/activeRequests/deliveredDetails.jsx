@@ -1,11 +1,11 @@
 import { useState, useRef } from "react";
-import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
 import { updateSelectedPickup } from "../../redux/selectedPickup.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
+import { useReceiverApi } from "../../api/useReceiverApi.js";
 import PaytmQRWidget from "./PaytmQRWidget.jsx";
 
 // Legacy payment preview retained below while the dedicated widget owns QR generation.
@@ -197,6 +197,7 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
   const [enteredPin, setEnteredPin] = useState("");
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
   const dispatch = useDispatch();
+  const { confirmDelivery: confirmDeliveryApi } = useReceiverApi();
 
   if (!task) {
     return (
@@ -225,13 +226,10 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
 
   const confirmDelivery = async () => {
     try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}pickup/confirmDelivery`,
-        {
-          taskId: currentTask._id,
-          releasePin: enteredPin,
-        }
-      );
+      const response = await confirmDeliveryApi({
+        taskId: currentTask._id,
+        releasePin: enteredPin,
+      });
       if (response.data?.data) {
         dispatch(updateSelectedPickup(response.data.data));
       }

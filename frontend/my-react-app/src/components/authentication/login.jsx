@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useState } from "react";
 import { useRef } from "react";
-import axios from "axios";
 import * as faceapi from "@vladmandic/face-api";
 import { auth } from "../../config/fireBase";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
@@ -10,7 +9,7 @@ import { ban, unBan } from "../../redux/banCheck.js"
 import { suspect, unSuspect } from "../../redux/checkSuspect.js"
 import { setIsAuthenticated } from "../../redux/authentication.js";
 
-
+import { useAuth } from "../../api/useAuth.js";
 
 
 
@@ -403,8 +402,7 @@ export default function Login() {
     const isSuspected = useSelector((state) => state.checkSuspect.value)
     const isBanned = useSelector(state => state.banCheck.value)
     const deviceFingerPrint=useSelector(state=>state.deviceFingerPrint.value)
-    const dispatch=useDispatch()
-
+    const{validateUser,extraValidateUser}=useAuth();
 
 
     const recaptchaVerifierRef = useRef(null)
@@ -447,109 +445,54 @@ export default function Login() {
     }, []);
     useEffect(() => {
         if (currentStep === 'SUCCESS') {
-            validateUser();
+            data={
+            
+            
+                            email: formData.email,
+                            password: formData.password,
+                            phone: null,
+            
+                           security: {
+                                device_fingerprint: deviceFingerPrint,
+                                firebase_id_token: firebase_id_token,
+                                face_verification: {
+                                    is_registered: true
+                                    ,
+                                    biometric_template_id: biometric_template_id
+                                }
+                            },
+                            roles: "requester"
+                        }
+            validateUser(data);
         }
-    }, [currentStep]);
+    }, [currentStep,validateUser]);
     useEffect(() => {
         if (currentStep === 'EXTRA_VERIFICATION_SUCCESS') {
-            extraValidateUser();
-        }
-    }, [currentStep]);
-
-
-    const validateUser = async () => {
-        try {
-
-            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}auth/login`, {
-
-
-                email: formData.email,
-                password: formData.password,
-                phone: null,
-
-               security: {
-                    device_fingerprint: deviceFingerPrint,
-                    firebase_id_token: firebase_id_token,
-                    face_verification: {
-                        is_registered: true
-                        ,
-                        biometric_template_id: biometric_template_id
-                    }
-                },
-                roles: "requester"
-            }
-            )
-            if(response.data) {
-
-                dispatch(setIsAuthenticated(true))
-            }else{
-                console.log(response);
-            }
+            data={
             
-
-        } catch (error) {
-            const serverMessage = error.response?.data?.message;
             
-
-            if (serverMessage == "User is banned" || serverMessage == "Device is banned") {
-                dispatch(ban())
-                return
-            }
-            if (serverMessage == "Device is suspected need further verification.please verify face  ") {
-                dispatch(suspect())
-                return
-            }
-            console.error(error);
-        } finally {
-            console.log("Request completed");
-        }
-
-
-
-    }
-
-    const extraValidateUser = async () => {
-        try {
-
-            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}auth/login`, {
-
-
-                email: formData.email,
-                password: formData.password,
-                phone: formData.phone,
-
-                security: {
-                    device_fingerprint: deviceFingerPrint,
-
-                    face_verification: {
-                        is_registered: true
-                        ,
-                        biometric_template_id: biometric_template_id
-                    }
-                },
-                roles: "requester"
-            }
-            )
-            dispatch(setIsAuthenticated(true))
+                            email: formData.email,
+                            password: formData.password,
+                            phone: formData.phone,
             
-
-        } catch (error) {
-            const serverMessage = error.response?.data?.message;
-
-
-            if (serverMessage == "User is banned" || serverMessage == "Device is banned") {
-                dispatch(ban())
-                return
-            }
-            if (serverMessage == "Device is suspected need further verification.please verify face  ") {
-                dispatch(suspect())
-                return
-            }
-            console.error(error);
-        } finally {
-            console.log("Request completed");
+                            security: {
+                                device_fingerprint: deviceFingerPrint,
+            
+                                face_verification: {
+                                    is_registered: true
+                                    ,
+                                    biometric_template_id: biometric_template_id
+                                }
+                            },
+                            roles: "requester"
+                        }
+            extraValidateUser(data);
         }
-    }
+    }, [currentStep,extraValidateUser]);
+
+
+    
+    
 
 
     return (

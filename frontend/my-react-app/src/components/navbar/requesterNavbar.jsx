@@ -3,11 +3,11 @@
 
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { setRequesterRequested } from "../../redux/requesterRequested.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
 import { ban } from "../../redux/banCheck.js";
+import { useAuth } from "../../api/useAuth.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setRole } from "../../redux/role.js";
 
@@ -17,6 +17,7 @@ import { setRole } from "../../redux/role.js";
 export default function Navbar() {
 
   const dispatch = useDispatch();
+  const { logoutUser: logoutUserApi, changeMode: changeModeApi } = useAuth();
 
   useEffect(() => {
     dispatch(setRequesterRequested(false));
@@ -25,9 +26,7 @@ export default function Navbar() {
 
   const logoutUser = async () => {
     try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}auth/logout`
-      );
+      const response = await logoutUserApi();
       if (response) {
         dispatch(setIsAuthenticated(false));
       }
@@ -59,9 +58,7 @@ export default function Navbar() {
   const changeMode = async () => {
 
     try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}auth/changeMode`
-      );
+      const response = await changeModeApi();
       if (response.data.currentRole) {
         dispatch(setRole(response.data.currentRole));
       }

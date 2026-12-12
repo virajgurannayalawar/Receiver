@@ -2,7 +2,6 @@
 
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import Navbar from "../navbar/receivernavbar";
 import Footer from "../footerNavigator/receiverFooter";

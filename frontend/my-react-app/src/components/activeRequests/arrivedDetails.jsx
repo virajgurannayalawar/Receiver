@@ -1,15 +1,16 @@
-import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
 import { updateSelectedPickup } from "../../redux/selectedPickup.js";
 import ConfirmSlider from "./ConfirmSlider.jsx";
+import { useReceiverApi } from "../../api/useReceiverApi.js";
 
 export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
   const authentication = useSelector((state) => state.authentication.value);
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
   const dispatch = useDispatch();
+  const { confirmArrival: confirmArrivalApi } = useReceiverApi();
 
   if (!task) {
     return (
@@ -37,8 +38,7 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
     if (isArrivalConfirmed) return;
 
     try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}pickup/arrived`,
+      const response = await confirmArrivalApi(
         {
           pickupId: currentTask._id,
           taskId: currentTask._id,

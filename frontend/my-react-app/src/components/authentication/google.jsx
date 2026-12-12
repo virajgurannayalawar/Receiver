@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useState } from "react";
 import { useRef } from "react";
-import axios from "axios";
 import { setIsAuthenticated  } from "../../redux/authentication.js";
 import { useSelector, useDispatch } from 'react-redux'
 

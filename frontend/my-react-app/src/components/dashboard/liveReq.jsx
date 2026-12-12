@@ -1,6 +1,6 @@
-import axios from "axios";
 import React, { useState, useRef, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { useReceiverApi } from "../../api/useReceiverApi.js";
 import { setReceiverAccepted } from "../../redux/receiverAccepted";
 import { setReceiverTab } from "../../redux/receiverTab";
 import { setSelectedTask } from "../../redux/selectedPickup.js";
@@ -11,6 +11,7 @@ export default function LiveReq({pickup}) {
   const startXRef = useRef(0);
   const startDragXRef = useRef(0);
   const dispatch = useDispatch();
+  const { acceptPickup } = useReceiverApi();
  
 
   const TRACK_WIDTH = 320; // width of yellow bar in px
@@ -59,10 +60,7 @@ export default function LiveReq({pickup}) {
       if (dragX >= MAX_DRAG * 0.85) {
         setDragX(MAX_DRAG);
           
-          const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}pickup/accepted`,
-  { pickupId: pickup._id } 
-      );  
+          const response = await acceptPickup(pickup._id);
       if(response)
          {
            alert("accepted");

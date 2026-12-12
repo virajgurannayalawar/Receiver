@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useSelector, useDispatch } from "react-redux";
+import { useAuth } from "../../api/useAuth.js";
 
 // Redux Actions
 import { setIsAuthenticated } from "../../redux/authentication.js";
@@ -21,6 +21,7 @@ export default function Dashboard() {
 
   const locationState = useSelector((state) => state.location.value);
   const dispatch = useDispatch();
+  const { changeMode: changeModeApi, logoutUser: logoutUserApi } = useAuth();
 
 
   // Handle Geolocation
@@ -72,9 +73,7 @@ export default function Dashboard() {
   // Logout Action
   const logoutUser = async () => {
     try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}auth/logout`
-      );
+      const response = await logoutUserApi();
       if (response) {
         dispatch(setIsAuthenticated(false));
       }
@@ -106,9 +105,7 @@ export default function Dashboard() {
   const changeMode = async () => {
 
     try {
-       const response=await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}auth/changeMode`
-      );
+       const response=await changeModeApi();
       if (response.data.currentRole) {
       dispatch(setRole(response.data.currentRole));
       }

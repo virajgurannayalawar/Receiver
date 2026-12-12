@@ -1,10 +1,10 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import axios from "axios";
 import ReceiverTask from "./ReceiverTask.jsx";
 import useActivePickupRooms from "../../hooks/useActivePickupRooms.js";
 import { setSelectedTask } from "../../redux/selectedPickup.js";
+import { useReceiverApi } from "../../api/useReceiverApi.js";
 
 export default function Active() {
   const [activeTasks, setActiveTasks] = useState([]);
@@ -12,13 +12,11 @@ export default function Active() {
   const [error, setError] = useState("");
   const dispatch = useDispatch();
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
+  const { fetchActiveTasks } = useReceiverApi();
 
-  const fetchActiveTasks = useCallback(async () => {
+  const fetchTasks = useCallback(async () => {
     try {
-      const response = await axios.get(
-        `${import.meta.env.VITE_BACKEND_URL}pickup/activeTask`,
-        { withCredentials: true }
-      );
+      const response = await fetchActiveTasks();
       if (response.data.activeTasks) {
         setActiveTasks(response.data.activeTasks);
       }
@@ -31,8 +29,8 @@ export default function Active() {
   }, []);
 
   useEffect(() => {
-    fetchActiveTasks();
-  }, [fetchActiveTasks]);
+    fetchTasks();
+  }, [fetchTasks, fetchActiveTasks]);
 
   useActivePickupRooms(activeTasks, setActiveTasks);
 
