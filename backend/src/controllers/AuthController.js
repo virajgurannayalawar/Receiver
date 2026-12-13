@@ -82,8 +82,8 @@ export const registerUser = async (req, res) => {
     newUser.security.device_fingerprints.push(security.device_fingerprint)
     // newUser.roles.push(roles)   //think about duplicacy afterwards 
 
-    const token = generateToken(newUser)
     newUser.token_version = newUser.token_version + 1
+    const token = generateToken(newUser)
 
     await newUser.save();
     res.status(201).cookie("token", token, {
@@ -118,8 +118,8 @@ export const loginUser = async (req, res) => {
       if (!isPassword) {
         return res.status(401).json({ message: "Invalid password" });
       } 
-      const token = generateToken(user)
       user.token_version = user.token_version + 1
+      const token = generateToken(user)
       await user.save()
 
       return res.status(200).cookie("token", token, {
@@ -174,8 +174,8 @@ export const loginUser = async (req, res) => {
       });
     }
 
-    const token = generateToken(user)
     user.token_version = user.token_version + 1
+    const token = generateToken(user)
     await user.save()
 
     res.status(200).cookie("token", token, {

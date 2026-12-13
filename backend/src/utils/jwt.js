@@ -8,7 +8,7 @@ const payload = {
    currentRole: user.currentRole,
   token_version: user.token_version || 0 // 4. Optional Security Field (Explained below)
 };
-
+ 
 return jwt.sign(payload,process.env.JWT_SECRET,{expiresIn:"7d"});
 
 }

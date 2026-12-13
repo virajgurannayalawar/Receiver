@@ -56,7 +56,7 @@ export const pickup = async (req, res) => {
 const io=req.app.get("io");
 io.emit("newPickup", newPickup);
         return res.status(201).json({
-            success: true,
+            success: true, 
             message: "Pickup request created successfully",
             data:newPickup
         });
