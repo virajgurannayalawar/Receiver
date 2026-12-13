@@ -1,7 +1,11 @@
+
+import { useEffect } from "react";
 import L from "leaflet";
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
+
+import {   useMap, useMapEvents } from "react-leaflet";
 
 // Fix for default marker icons missing in Vite / React bundlers
 delete L.Icon.Default.prototype._getIconUrl;

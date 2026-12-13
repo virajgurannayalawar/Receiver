@@ -11,17 +11,16 @@ import { useSelector, useDispatch } from 'react-redux'
 import { setDeviceFingerPrint } from "./redux/deviceFingerPrint.js";
  
 import { useAuth } from "./api/useAuth.js";
-
+import axios from "axios";
 
 function App() {
 
     const isBanned = useSelector(state => state.banCheck.value)
     const isSuspected = useSelector(state => state.checkSuspect.value)
-    const [loading, setLoading] = useState(true);
     const dispatch = useDispatch()
     const [urgentAuthentication, setUrgentAuthentication] = useState(false)
     const authentication = useSelector(state => state.authentication.value)
-    const {verifySession,checkRole}=useAuth()
+    const {verifySession,checkRole,loading}=useAuth()
 
     axios.defaults.withCredentials=true;
 

@@ -5,7 +5,6 @@ import store from './redux/store.js'
 import { Provider } from 'react-redux'
 import './main.css'
  
-import MapComponent from './components/map.jsx'
 import BottomUp from './components/bottomUp.jsx'
 
 const development = false

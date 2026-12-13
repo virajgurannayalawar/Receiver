@@ -445,9 +445,7 @@ export default function Login() {
     }, []);
     useEffect(() => {
         if (currentStep === 'SUCCESS') {
-            data={
-            
-            
+           const data={ 
                             email: formData.email,
                             password: formData.password,
                             phone: null,
@@ -468,7 +466,7 @@ export default function Login() {
     }, [currentStep,validateUser]);
     useEffect(() => {
         if (currentStep === 'EXTRA_VERIFICATION_SUCCESS') {
-            data={
+            const data={
             
             
                             email: formData.email,

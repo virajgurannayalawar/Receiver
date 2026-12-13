@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback ,useState} from "react";
 import { useDispatch,useSelector } from "react-redux";
 import axios from "axios";
 import { setIsAuthenticated, setUserData } from "../redux/authentication";
@@ -14,7 +14,8 @@ export const useAuth = () => {
 
     const dispatch = useDispatch()
     const authentication = useSelector((state) => state.authentication.value)
-
+    const [loading, setLoading] = useState(true);
+    
 
 
     const saveUser = useCallback(async (data) => {
@@ -159,7 +160,7 @@ export const useAuth = () => {
       } finally {
         setLoading(false);
       }
-    }, [dispatch])
+    }, [dispatch]) 
     const checkRole = useCallback(async () => {
           if (!authentication.isAuthenticated) return;
           try {
@@ -179,5 +180,5 @@ export const useAuth = () => {
     const logoutUser = useCallback(async () => {
       return axios.get(`${import.meta.env.VITE_BACKEND_URL}auth/logout`);
     }, [])
- return {saveUser,validateUser,extraValidateUser,verifySession,checkRole,changeMode,logoutUser};
+ return {saveUser,validateUser,extraValidateUser,verifySession,checkRole,changeMode,logoutUser,loading};
 }

@@ -16,26 +16,17 @@ import { createArrowIcon,createLandmarkIcon,createRequesterIcon,MapClickHandler,
 
 const MapComponent = ({ task = null, receiverLocation = null, requesterLocation = null }) => {
   const defaultInitialPos = [12.909477, 77.566833];
-
- 
-
-  const effectiveReceiverLocation = receiverLocation || displayLocation || userLocation;
-  // Stable receiver position for route calculations (avoids 60fps LERP re-fetch loop)
-  const baseReceiverLocation = receiverLocation || userLocation || defaultInitialPos;
-
-  const currentCompassHeading = Math.round((heading % 360 + 360) % 360);
-
-
-
+  
+  
   // Derive Requester Location from task or props
   
-   const {
+  const {
     destination,
     selectedLandmark,
     targetRequesterPos
   }=useRequesterDestination({task,requesterLocation});
   
-   const {userLocation,
+  const {userLocation,
     displayLocation,
     accuracy,
     heading,
@@ -43,11 +34,15 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
     errorMsg,
     isSecureOrigin,
     requestLocation
-  }=useUserLocation({initialPos})
+  }=useUserLocation(defaultInitialPos)
   
+  // Stable receiver position for route calculations (avoids 60fps LERP re-fetch loop)
+  const baseReceiverLocation = receiverLocation || userLocation || defaultInitialPos;
+  
+    const effectiveReceiverLocation = receiverLocation || displayLocation || userLocation;
   // Fetch OSRM Road Route & calculate shortest distance from receiver to requester location
- const {
-  fullRoadPath,
+  const {
+    fullRoadPath,
   remainingPath,
   loadingRoute,
   shortestDistance,
@@ -59,6 +54,10 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
   targetRequesterPos,
 });
 
+
+ 
+
+  const currentCompassHeading = Math.round((heading % 360 + 360) % 360);
    
 
   return (
