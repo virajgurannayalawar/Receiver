@@ -111,7 +111,7 @@ export default function Dashboard() {
     fetchPickupRequests();
   }, [dispatch]);
 
-  useSocket("pickup:new", (pickup) => {
+  useSocket("newPickup", (pickup) => {
     if (!pickupReqs.some((req) => req._id === pickup._id)) {
       dispatch(setPickupReqs([pickup, ...pickupReqs]));
     }
