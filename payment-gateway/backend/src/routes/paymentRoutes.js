@@ -5,9 +5,10 @@ const {
   processPayment,
   getTransactionStatus,
 } = require('../controllers/paymentController');
+const {hmacAuth}=require("../middlewares/hmacAuth");
 
 // Route for delivery app server to generate QR payload & create pending transaction
-router.post('/create-qr', createQR);
+router.post('/create-qr',hmacAuth, createQR);
 
 // Route for dummy UPI web app to submit payment result (updates status & fires webhook)
 router.post('/process', processPayment);
