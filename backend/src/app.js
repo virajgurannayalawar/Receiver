@@ -8,7 +8,7 @@ import ConnectDB from "./config/db.js";
 import authroutes from "./routes/authroutes.js"
 import uploadroutes from "./routes/uploadroutes.js"
 import pickupRoutes from "./routes/pickupRoutes.js"
-import { handlePaymentWebhook } from "./controllers/pickupController.js";
+import psproutes from "./routes/psproutes.js"
 import banCheckMiddleware from "./middleware/banCheckMiddleware.js";
 dotenv.config();
 
@@ -78,6 +78,7 @@ app.use(cors(
 ));
 app.use(cookieParser());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 // app.use(banCheckMiddleware)
 app.get("/",(req,res)=>{
     res.send({status:"ok",message:"Server is running smoothly."})
@@ -87,7 +88,7 @@ app.use('/auth',authroutes)
 
 app.use('/upload-signature',uploadroutes)
 app.use('/pickup',pickupRoutes)
-app.post('/api/payment-webhook', handlePaymentWebhook)
+app.post('/api/psp/', psproutes)
 
 
 

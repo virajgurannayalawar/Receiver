@@ -86,7 +86,7 @@ export default function App() {
         orderId: qrData.orderId,
         amount: qrData.amount,
         status: finalStatus,
-      });
+      }); 
 
       setTxnResult(response.data);
       if (finalStatus === 'success') {

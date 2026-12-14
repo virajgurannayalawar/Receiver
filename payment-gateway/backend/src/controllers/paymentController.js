@@ -82,26 +82,34 @@ const processPayment = async (req, res) => {
     }
 
     // Send Webhook to Delivery App Server (URL configured via env variable)
-    const webhookUrl = process.env.DELIVERY_APP_WEBHOOK_URL;
+    const path="api/psp/transactionUpdate";
+    const merchantUrl =process.env.MERCHANT_URL;
     let webhookStatus = 'not_configured';
-
-    if (webhookUrl) {
-      try {
-        console.log(`Sending webhook notification to Delivery App at: ${webhookUrl}`);
-        await axios.post(
-          webhookUrl,
-          {
+    const rawBody={
             transactionId: transaction._id.toString(),
             orderId: transaction.orderId,
             amount: transaction.amount,
             status: transaction.status,
             currency: transaction.currency,
             timestamp: Date.now(),
-          },
-          { timeout: 10000 }
+          };
+
+    if (merchantUrl) {
+      try {
+        console.log(`Sending webhook notification to Delivery App at: ${merchantUrl}`);
+        await axios.post(
+          `${merchantUrl}${path}`,
+          rawBody
+           ,
+          {
+            headers:{
+              ...signRequest({post,path,rawBody})
+            },
+            timeout: 10000
+          }
         );
         webhookStatus = 'delivered';
-        console.log(`Webhook sent successfully to ${webhookUrl}`);
+        console.log(`Webhook sent successfully to ${merchantUrl}`);
       } catch (webhookError) {
         console.error('Webhook sending failed:', webhookError.message);
         webhookStatus = `failed: ${webhookError.message}`;

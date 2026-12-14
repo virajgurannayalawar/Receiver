@@ -2,7 +2,8 @@
 import PickUp from "../models/PickupRequest.js";  
 import User from "../models/User.js";                 
 import { generateReleasePin } from "../utils/releasePin.js";
-
+import axios from "axios";
+import { signRequest } from "../utils/hmac.js";
  
 export const pickup = async (req, res) => {
     try {
@@ -158,7 +159,7 @@ export const assignReceiver = async (req, res) => {
       data: pickupReq,
     });
   } catch (error) {
-    console.error("Error in assignReceiver:", error);
+    console.error("Error to assignReceiver:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -237,40 +238,41 @@ export const receivePayment = async (req, res) => {
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(500).json({
         success: false,
-        message: "A valid AMOUNT must be configured on the server",
+        message: "internal server error in configuring payment ",
       });
     }
 
     const gatewayUrl = process.env.PAYMENT_GATEWAY_URL || 'http://localhost:5001';
-
-    const response = await fetch(`${gatewayUrl}/api/payment/create-qr`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    const path=`${gatewayUrl}/api/payment/create-qr`;
+    const body={ orderId, amount };
+    const response = await axios.post(path,body,{
+      headers:{
+        ...signRequest({post,path,body})
       },
-      body: JSON.stringify({ orderId, amount }),
-    });
+      timeout: 10000
+    }
 
-    const data = await response.json();
+  );
 
-    if (!response.ok || !data.success) {
+
+    if (!response.data.ok || !response.data.success) {
       return res.status(response.status || 500).json({
         success: false,
-        message: data.message || "Failed to create QR code from payment gateway",
+        message: response.data.message || "Failed to create QR code from payment gateway",
         error: data.error,
       });
     }
 
     return res.status(200).json({
       success: true,
-      qrString: data.qrString,
-      transactionId: data.transactionId,
-      orderId: data.orderId,
+      qrString: response.data.qrString,
+      transactionId: response.data.transactionId,
+      orderId: response.data.orderId,
       amount,
-      data: data,
+      data: response.data,
     });
   } catch (error) {
-    console.error("Error in receivePayment:", error);
+    console.error("Error in receiving Payment:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error while connecting to payment gateway",
@@ -280,7 +282,7 @@ export const receivePayment = async (req, res) => {
 };
 
 // Handle payment webhook from Payment Gateway server
-export const handlePaymentWebhook = async (req, res) => {
+export const handleTransactionUpdate = async (req, res) => { 
   try {
     const { transactionId, orderId, amount, status } = req.body;
     console.log(`Payment Webhook Received: Order ${orderId}, Transaction ${transactionId}, Status ${status}`);
