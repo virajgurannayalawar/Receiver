@@ -1,9 +1,8 @@
 
-import crypto from "node:crypto";
+const crypto = require("node:crypto");
 
-const HMAC_SECRET = process.env.HMAC_SECRET;
-  
-export function signRequest({ method, path, rawBody }) {
+function signRequest({ method, path, rawBody }) {
+  const HMAC_SECRET = process.env.HMAC_SECRET;
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const canonicalString = `${timestamp}.${method.toUpperCase()}.${path}.${rawBody}`;
 
@@ -17,5 +16,7 @@ export function signRequest({ method, path, rawBody }) {
     "X-Signature": `v1=${signature}`,
   };
 }
+
+module.exports = { signRequest };
  
  

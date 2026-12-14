@@ -1,7 +1,7 @@
-import crypto from "node:crypto";
+const crypto = require("node:crypto");
 
 
-export function verifySignature(req,res,next) {
+function hmacAuth(req, res, next) {
 
     try{
 
@@ -20,7 +20,6 @@ export function verifySignature(req,res,next) {
     return  res.status(401," Unauthorized: timestamp and signatureHeader required");
     
   }
-
   // 1. Check timestamp freshness (anti-replay)
   const parsedTime = Number(timestamp);
   const now = Math.floor(Date.now() / 1000);
@@ -56,3 +55,5 @@ next();
      return res.status(500,"internal server error");
 }
 }
+
+module.exports = { hmacAuth };

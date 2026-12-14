@@ -1,5 +1,6 @@
 const Transaction = require('../models/Transaction');
 const axios = require('axios');
+const { signRequest } = require('../../utils/hmac');
 
 /**
  * 1. Create QR code payload & store pending transaction in MongoDB
@@ -103,7 +104,11 @@ const processPayment = async (req, res) => {
            ,
           {
             headers:{
-              ...signRequest({post,path,rawBody})
+              ...signRequest({
+                method: 'POST',
+                path,
+                rawBody: JSON.stringify(rawBody),
+              })
             },
             timeout: 10000
           }
