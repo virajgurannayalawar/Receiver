@@ -243,11 +243,15 @@ export const receivePayment = async (req, res) => {
     }
 
     const gatewayUrl = process.env.PAYMENT_GATEWAY_URL || 'http://localhost:5001';
-    const path= /api/payment/create-qr;
+    const path = "/api/payment/create-qr";
     const body={ orderId, amount };
     const response = await axios.post(`${gatewayUrl}${path}`,body,{
       headers:{
-        ...signRequest({post,path,body})
+        ...signRequest({
+          method: "POST",
+          path,
+          rawBody: JSON.stringify(body)
+        })
       },
       timeout: 10000
     }
