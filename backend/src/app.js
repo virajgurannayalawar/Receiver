@@ -88,7 +88,7 @@ app.use('/auth',authroutes)
 
 app.use('/upload-signature',uploadroutes)
 app.use('/pickup',pickupRoutes)
-app.use('/api/psp', psproutes)
+app.use('/api/psp', (req,res,next)=>{console.log("came here");next()},psproutes)
 
 
 

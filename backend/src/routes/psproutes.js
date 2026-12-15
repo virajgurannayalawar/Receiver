@@ -1,5 +1,5 @@
-import { handleTransactionUpdate } from "../controllers/pickupController";
-import { verifySignature } from "../middleware/hmacAuth";
+import { handleTransactionUpdate } from "../controllers/pickupController.js";
+import { verifySignature } from "../middleware/hmacAuth.js";
 import { Router } from "express";
 
 const router=Router();

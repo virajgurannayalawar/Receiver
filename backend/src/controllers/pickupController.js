@@ -225,23 +225,24 @@ export const fetchActiveReq = async (req, res) => {
 // Receive payment and generate QR code payload from Payment Gateway
 export const receivePayment = async (req, res) => {
   try {
+    console.log("hi");
     const { orderId } = req.body;
     const amount = Number(process.env.AMOUNT);
-
+    
     if (!orderId) {
       return res.status(400).json({
         success: false,
         message: "orderId is required",
       });
     }
-
+    
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(500).json({
         success: false,
         message: "internal server error in configuring payment ",
       });
     }
-
+    
     const gatewayUrl = process.env.PAYMENT_GATEWAY_URL || 'http://localhost:5001';
     const path = "/api/payment/create-qr";
     const body={ orderId, amount };
@@ -256,15 +257,16 @@ export const receivePayment = async (req, res) => {
       },
       timeout: 10000
     }
-
+    
   );
+  console.log(response.data);
 
 
-    if (!response.data.ok || !response.data.success) {
+    if ( !response.data.success) {
       return res.status(response.status || 500).json({
         success: false,
-        message: response.data.message || "Failed to create QR code from payment gateway",
-        error: data.error,
+        message: response.data?.message || "Failed to create QR code from payment gateway",
+        error: response.data?.error,
       });
     }
 
