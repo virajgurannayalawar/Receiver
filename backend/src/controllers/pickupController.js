@@ -249,6 +249,7 @@ export const receivePayment = async (req, res) => {
       headers:{
         ...signRequest({
           method: "POST",
+          
           path,
           rawBody: JSON.stringify(body)
         })

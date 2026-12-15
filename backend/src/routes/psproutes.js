@@ -4,6 +4,6 @@ import { Router } from "express";
 
 const router=Router();
 
-router.use("/transactionUpdate",verifySignature,handleTransactionUpdate);
+router.post("/transactionUpdate",verifySignature,handleTransactionUpdate);
 
 export default router;

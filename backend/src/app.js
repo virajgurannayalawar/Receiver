@@ -88,7 +88,7 @@ app.use('/auth',authroutes)
 
 app.use('/upload-signature',uploadroutes)
 app.use('/pickup',pickupRoutes)
-app.post('/api/psp/', psproutes)
+app.use('/api/psp', psproutes)
 
 
 

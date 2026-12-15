@@ -11,13 +11,15 @@ export function verifySignature(req,res,next) {
 
 
     const  rawBody  =req.body;
-    const path=req.url
+    const path=(req.originalUrl || req.url).split("?")[0];
     const  method=req.method
     const  signatureHeader=req.header("X-Signature");
     const timestamp=req.header("X-Timestamp");
 
   if (!timestamp || !signatureHeader){
-    return  res.status(401," Unauthorized: timestamp and signatureHeader required");
+    return res.status(401).json({
+      message: "Unauthorized: timestamp and signature are required",
+    });
     
   }
 
@@ -25,7 +27,9 @@ export function verifySignature(req,res,next) {
   const parsedTime = Number(timestamp);
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isFinite(parsedTime) || Math.abs(now - parsedTime) > MAX_DRIFT_SECONDS) {
-        return  res.status(401," Unauthorized:  DRIFT time exceeded or time is not defiend");
+        return res.status(401).json({
+          message: "Unauthorized: timestamp drift exceeded",
+        });
   }
 
   // 2. Reconstruct canonical string and expected HMAC
@@ -41,18 +45,24 @@ export function verifySignature(req,res,next) {
   const expectedBuf = Buffer.from(expectedSignature, "utf8");
 
   if (receivedBuf.length !== expectedBuf.length) {
-  return  res.status(401," Unauthorized:  bufferlength mismatch");
+  return res.status(401).json({
+    message: "Unauthorized: invalid HMAC signature",
+  });
 
   }
 
   const isValid= crypto.timingSafeEqual(receivedBuf, expectedBuf);
   
   if (!isValid) {
-    return  res.status(401," Unauthorized: Invalid HMAC signature");
+    return res.status(401).json({
+      message: "Unauthorized: invalid HMAC signature",
+    });
 }
 next();
 }catch(e){
     console.error("error in verifying HMAC signature",e);
-     return res.status(500,"internal server error");
+     return res.status(500).json({
+       message: "Internal server error",
+     });
 }
 }

@@ -83,7 +83,7 @@ const processPayment = async (req, res) => {
     }
 
     // Send Webhook to Delivery App Server (URL configured via env variable)
-    const path="api/psp/transactionUpdate";
+    const path="/api/psp/transactionUpdate";
     const merchantUrl =process.env.MERCHANT_URL;
     let webhookStatus = 'not_configured';
     const rawBody={
