@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Scanner } from '@yudiel/react-qr-scanner';
 import axios from 'axios';
-import { QrCode, CheckCircle, AlertCircle, ArrowLeft, ShieldCheck, Keypad } from 'lucide-react';
+import { QrCode, CheckCircle, AlertCircle, ArrowLeft, ShieldCheck, Grip } from 'lucide-react';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001';
 
@@ -56,7 +56,7 @@ export default function App() {
     }
   };
 
-  // Handle keypad button clicks
+  // Handle Grip button clicks
   const handleKeyClick = (val) => {
     if (pinError) setPinError('');
     if (val === 'backspace') {
@@ -86,7 +86,7 @@ export default function App() {
         orderId: qrData.orderId,
         amount: qrData.amount,
         status: finalStatus,
-      }); 
+      });  
 
       setTxnResult(response.data);
       if (finalStatus === 'success') {
@@ -188,7 +188,7 @@ export default function App() {
           </div>
         )}
 
-        {/* STEP 2: UPI PIN KEYPAD VIEW */}
+        {/* STEP 2: UPI PIN Grip VIEW */}
         {step === 'PIN' && qrData && (
           <div className="flex-1 flex flex-col justify-between p-6">
             {/* Payment Summary */}
@@ -228,7 +228,7 @@ export default function App() {
               )}
             </div>
 
-            {/* On-screen Keypad */}
+            {/* On-screen Grip */}
             <div className="grid grid-cols-3 gap-3 my-2">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
                 <button

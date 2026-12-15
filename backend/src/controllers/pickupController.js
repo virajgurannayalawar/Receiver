@@ -259,9 +259,7 @@ export const receivePayment = async (req, res) => {
     }
     
   );
-  console.log(response.data);
-
-
+ 
     if ( !response.data.success) {
       return res.status(response.status || 500).json({
         success: false,

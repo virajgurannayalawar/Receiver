@@ -69,20 +69,23 @@ const processPayment = async (req, res) => {
 
     const updatedStatus = status === 'success' ? 'success' : 'failed';
 
-    const transaction = await Transaction.findByIdAndUpdate(
-      transactionId,
-      { status: updatedStatus },
-      { new: true }
-    );
+    const transaction = await Transaction.findById(transactionId);
 
+    
     if (!transaction) {
       return res.status(404).json({
         success: false,
         message: 'Transaction not found',
       });
     }
-
-    // Send Webhook to Delivery App Server (URL configured via env variable)
+    if (transaction.status=="success") {
+      return res.status(404).json({
+        success: false,
+        message: 'payment already done,Thank you'
+      });
+    }
+    transaction.status="success";
+    await transaction.save();
     const path="/api/psp/transactionUpdate";
     const merchantUrl =process.env.MERCHANT_URL;
     let webhookStatus = 'not_configured';
