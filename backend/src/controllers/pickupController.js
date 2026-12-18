@@ -1,7 +1,7 @@
 // backend\src\controllers\orderController.js
 import PickUp from "../models/PickupRequest.js";  
-import User from "../models/User.js";                 
 import { generateReleasePin } from "../utils/releasePin.js";
+import { mongoose } from "mongoose";
 import axios from "axios";
 import { signRequest } from "../utils/hmac.js";
  
@@ -18,13 +18,8 @@ export const pickup = async (req, res) => {
             room,
             screenshot_url,
             currentLocation,
-            roles
         } = req.body;
-
-        
-      
-
-        
+ 
         const user =req.user
 
         // 4. Validate Input Data
@@ -223,18 +218,18 @@ export const fetchActiveReq = async (req, res) => {
 };
 
 // Receive payment and generate QR code payload from Payment Gateway
-export const receivePayment = async (req, res) => {
+export const createQr = async (req, res) => {
   try {
     const { orderId } = req.body;
     const amount = Number(process.env.AMOUNT);
     
+    console.log("hi")
     if (!orderId) {
       return res.status(400).json({
         success: false,
         message: "orderId is required",
       });
     }
-    
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(500).json({
         success: false,
@@ -286,42 +281,97 @@ export const receivePayment = async (req, res) => {
 };
 
 // Handle payment webhook from Payment Gateway server
-export const transactionSucced = async (req, res) => { 
+export const handleTransactionUpdate = async (req, res) => { 
   try {
-    const { transactionId, orderId, amount } = req.body;
+    const { transactionId, orderId, amount ,status} = req.body;
     const OrderId=String(orderId);
+    const TransactionId=String(transactionId);
+    if (!Number.isFinite(amount) || amount <= 0){
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid amount',
+          });
+    }
+    if (!mongoose.isValidObjectId(TransactionId)) {
+          return res.status(400).json({
+            success: false,
+            message: 'Invalid transactionId',
+          });
+        }
+    if (!mongoose.isValidObjectId(OrderId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid orderId',
+      });
+    }
     const exists= await PickUp.exists({_id:OrderId})
     if (!exists) {
           return res.status(404).json({
           message: `Order with id ${OrderId} does not exist` ,
         });
     }
-      const pickupReq = await PickUp.findOneAndUpdate({
-        orderId:String(orderId),
-        "payment.status":{$ne:"PAID"}
+    const paymentStatus = String(status).toUpperCase();
+    if (!['SUCCESS', 'FAILED'].includes(paymentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: 'status must be SUCCESS or FAILED',
+      });
+    }
+    let pickupReq;
+    if(paymentStatus==="SUCCESS"){
+
+        pickupReq = await PickUp.findOneAndUpdate({
+        _id:String(orderId),
+        status:{$ne :"SUCCESS"}
       },
      {
       $set:{
         payment:{
           transactionId:String(transactionId),
-          status:"PAID",
           amount:Number(amount),
+          status :"SUCCESS",
           paidAt:new Date()
         },
-        "security.release_pin": generateReleasePin(),
- 
-      }
+          status:"PAID",
+          "security.release_pin": generateReleasePin(),
+       }
      },{
       new:true
      }
     );
-      if (!pickupReq) {
+    if (!pickupReq) {
         return res.status(409).json({
-          message: "Transaction already success",
+          message: "Transaction already updated to SUCCESS",
         });
       }
+    }else{
+      pickupReq = await PickUp.findOneAndUpdate({
+        _id:String(orderId),
+        status:{$ne :"FAILED"}
+      },
+     {
+      $set:{
+        payment:{
+          transactionId:String(transactionId),
+          status:"FAILED",
+          amount:Number(amount),
+          paidAt:new Date()
+        },
+       }
+     },{
+      new:true
+     }
+    );
+         if (!pickupReq) {
+        return res.status(409).json({
+          message: "Transaction already updated to FAILED",
+        });
+      }
+
+    }
+ 
       
-      console.log(`Payment Webhook Received: Order ${String(orderId)}, Transaction ${String(transactionId)}, Status  SUCCESS`);
+      console.log(`Payment Webhook Received: Order ${String(orderId)}, Transaction ${String(transactionId)}, Status ${paymentStatus}`);
 
  
       await pickupReq.populate([

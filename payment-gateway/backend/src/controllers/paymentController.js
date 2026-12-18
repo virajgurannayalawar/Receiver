@@ -1,5 +1,6 @@
 const Transaction = require('../models/Transaction');
 const axios = require('axios');
+const mongoose = require('mongoose');
 const { signRequest } = require('../../utils/hmac');
 
 /**
@@ -8,8 +9,8 @@ const { signRequest } = require('../../utils/hmac');
 const createQR = async (req, res) => {
   try {
     const { orderId, amount } = req.body;
-    Amount=Number(amount);
-    OrderId=String(orderId);
+    const Amount = Number(amount);
+    const OrderId = String(orderId);
 
     if (!OrderId || Amount === undefined || Amount === null) {
       return res.status(400).json({
@@ -29,7 +30,7 @@ const createQR = async (req, res) => {
       orderId: OrderId,
       amount:Amount,
       currency: 'INR',
-      status: [{ state: "pending" } ]
+      status: [{ state: "PENDING" } ]
     }
     }
     ,
@@ -39,23 +40,23 @@ const createQR = async (req, res) => {
 
     if(transaction){
       const latestStatus = transaction.status.at(-1)?.state;
-    if(latestStatus==="success"){
+    if(latestStatus==="SUCCESS"){
       return res.status(409).json({message:"This payment has already been completed"})
 
-    }else if(latestStatus==="pending"){
+    }else if(latestStatus==="PENDING"){
       return res.status(409).json({message:"An active QR code already exists for this order. Please complete or wait for it to expire."})
-    }else if(latestStatus==="failed"){ 
+    }else if(latestStatus==="FAILED"){ 
 
       
       const updated=await Transaction.findOneAndUpdate(
         {_id:transaction._id,
           $expr:{
-            $eq:[{$last:"$status.state"},"failed"]
+            $eq:[{$last:"$status.state"},"FAILED"]
           }
  
         },
         {
-          $push: { status: { state: "pending" } }
+          $push: { status: { state: "PENDING" } }
         },
         {
           new:true
@@ -88,7 +89,7 @@ const createQR = async (req, res) => {
       transactionId: transaction._id,
       orderId: OrderId,
       amount: Amount,
-      status: "success",
+      status: "PENDING",
     });
 
   } 
@@ -104,9 +105,7 @@ const createQR = async (req, res) => {
   }
 };
 
-/**
- * 2. Process decoded QR status update from Dummy UPI App & trigger Webhook
- */
+ 
 const processPayment = async (req, res) => {
   try {
     const { transactionId, status } = req.body;
@@ -117,26 +116,41 @@ const processPayment = async (req, res) => {
         message: 'transactionId and status are required',
       });
     }
+    if (!mongoose.isValidObjectId(transactionId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid transactionId',
+      });
+    }
 
+    const paymentStatus = String(status).toUpperCase();
+    if (!['SUCCESS', 'FAILED'].includes(paymentStatus)) {
+      return res.status(400).json({
+        success: false,
+        message: 'status must be success or failed',
+      });
+    }
+ 
+    const transaction = await Transaction.findOneAndUpdate(
+      {
+        _id: transactionId,      
+      },
+      {
+        $push: {
+          status: { state: paymentStatus },
+        },
+      },
+      { new: true }
+    );
 
-    const transaction = await Transaction.findById(transactionId);
-
-    
-    if (!transaction) {
+    if (!transaction){
       return res.status(404).json({
         success: false,
         message: 'Transaction not found',
       });
-    }
-    if (transaction.status=="success") {
-      return res.status(404).json({
-        success: false,
-        message: 'payment already done,Thank you'
-      });
-    }
-    transaction.status="success";
-    await transaction.save();
-    const path="/api/psp/transactionSucced";
+      }
+ 
+    const path="/api/psp/transactionUpdate";
     const merchantUrl =process.env.MERCHANT_URL;
     let webhookStatus = 'not_configured';
     const rawBody={
@@ -144,6 +158,7 @@ const processPayment = async (req, res) => {
             orderId: transaction.orderId,
             amount: transaction.amount,
             currency: transaction.currency,
+            status:paymentStatus,
             timestamp: Date.now(),
           };
 
@@ -175,7 +190,7 @@ const processPayment = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `Transaction status updated to ${transaction.status}`,
+      message: `Transaction status updated to ${paymentStatus}`,
       transaction,
       webhookStatus,
     });

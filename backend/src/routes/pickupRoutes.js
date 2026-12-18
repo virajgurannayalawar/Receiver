@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { fetchPickupRequests, pickup, assignReceiver, fetchActiveTask, fetchActiveReq, receivePayment, confirmPicked, confirmArrival, confirmDelivery, checkPickupConfirmation } from "../controllers/pickupController.js";
+import { fetchPickupRequests, pickup, assignReceiver, fetchActiveTask, fetchActiveReq, createQr, confirmPicked, confirmArrival, confirmDelivery, checkPickupConfirmation } from "../controllers/pickupController.js";
 
 import { jwtAuth } from "../middleware/jwtAuth.js";
 
@@ -14,6 +14,6 @@ router.post("/accepted", jwtAuth, assignReceiver);
 router.post("/picked", jwtAuth, confirmPicked);
 router.post("/arrived", jwtAuth, confirmArrival);
 router.post("/confirmDelivery", jwtAuth, confirmDelivery);
-router.post("/receivePayment", jwtAuth, receivePayment);
+router.post("/receivePayment", jwtAuth, createQr);
 
 export default router;

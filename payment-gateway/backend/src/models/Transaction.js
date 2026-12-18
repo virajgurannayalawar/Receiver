@@ -1,13 +1,10 @@
 const mongoose = require('mongoose');
-const { time } = require('node:console');
-
-
 const statusHistorySchema = new mongoose.Schema(
   {
     state: {
       type: String,
-      enum: ['pending', 'success', 'failed'],
-      default: 'pending',
+      enum: ['PENDING', 'SUCCESS', 'FAILED'],
+      default: 'PENDING',
       required: true,
     },
   },
@@ -35,7 +32,7 @@ const transactionSchema = new mongoose.Schema(
     },
     status: {
       type:[ statusHistorySchema],
-      default:()=>[{state:"pending"}]
+      default:()=>[{state:"PENDING"}]
 
     },
   },

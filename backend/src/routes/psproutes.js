@@ -1,9 +1,9 @@
-import { transactionSucced } from "../controllers/pickupController.js";
+import { handleTransactionUpdate } from "../controllers/pickupController.js";
 import { verifySignature } from "../middleware/hmacAuth.js";
 import { Router } from "express";
 
 const router=Router();
 
-router.post("/transactionSucced",verifySignature,transactionSucced);
+router.post("/transactionUpdate",verifySignature,handleTransactionUpdate);
 
 export default router;

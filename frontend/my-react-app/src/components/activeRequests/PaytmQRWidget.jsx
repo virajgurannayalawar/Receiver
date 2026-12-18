@@ -13,7 +13,7 @@ export default function PaytmQRWidget({ task }) {
 
   const payment = currentTask?.payment || {};
   const paymentStatus = payment.status?.toUpperCase();
-  const isPaid = paymentStatus === "PAID";
+  const isPaid = paymentStatus === "SUCCESS";
   const isFailed = paymentStatus === "FAILED";
 
   const createQr = async () => {

@@ -236,7 +236,9 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
       if (onConfirmDelivered) {
         await onConfirmDelivered({ ...currentTask, releasePin: enteredPin, responseData: response.data });
       }
+      console.log(response)
     } catch (error) {
+      console.log(error);
       const serverMessage = error.response?.data?.message;
 
       if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
