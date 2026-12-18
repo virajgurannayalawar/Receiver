@@ -225,7 +225,6 @@ export const fetchActiveReq = async (req, res) => {
 // Receive payment and generate QR code payload from Payment Gateway
 export const receivePayment = async (req, res) => {
   try {
-    console.log("hi");
     const { orderId } = req.body;
     const amount = Number(process.env.AMOUNT);
     
@@ -287,45 +286,54 @@ export const receivePayment = async (req, res) => {
 };
 
 // Handle payment webhook from Payment Gateway server
-export const handleTransactionUpdate = async (req, res) => { 
+export const transactionSucced = async (req, res) => { 
   try {
-    const { transactionId, orderId, amount, status } = req.body;
-    console.log(`Payment Webhook Received: Order ${orderId}, Transaction ${transactionId}, Status ${status}`);
-
-    if (orderId) {
-      const pickupReq = await PickUp.findById(orderId);
+    const { transactionId, orderId, amount } = req.body;
+    const OrderId=String(orderId);
+    const exists= await PickUp.exists({_id:OrderId})
+    if (!exists) {
+          return res.status(404).json({
+          message: `Order with id ${OrderId} does not exist` ,
+        });
+    }
+      const pickupReq = await PickUp.findOneAndUpdate({
+        orderId:String(orderId),
+        "payment.status":{$ne:"PAID"}
+      },
+     {
+      $set:{
+        payment:{
+          transactionId:String(transactionId),
+          status:"PAID",
+          amount:Number(amount),
+          paidAt:new Date()
+        },
+        "security.release_pin": generateReleasePin(),
+ 
+      }
+     },{
+      new:true
+     }
+    );
       if (!pickupReq) {
-        return res.status(404).json({
-          success: false,
-          message: "Pickup request not found for this payment",
+        return res.status(409).json({
+          message: "Transaction already success",
         });
       }
+      
+      console.log(`Payment Webhook Received: Order ${String(orderId)}, Transaction ${String(transactionId)}, Status  SUCCESS`);
 
-      const isSuccessful = String(status).toLowerCase() === "success";
-      pickupReq.payment = {
-        status: isSuccessful ? "PAID" : "FAILED",
-        transactionId: transactionId || "",
-        amount: Number(amount) || 0,
-        paidAt: new Date(),
-      };
-      if (isSuccessful) {
-        pickupReq.status = "PAID";
-        if (!pickupReq.security) {
-          pickupReq.security = {};
-        }
-        if (!pickupReq.security.release_pin || pickupReq.security.release_pin === "1234") {
-          pickupReq.security.release_pin = generateReleasePin();
-        }
-      }
-      await pickupReq.save();
-      await pickupReq.populate("requester_id", "name email phone");
-      await pickupReq.populate("receiver_id", "name email phone");
+ 
+      await pickupReq.populate([
+        { path: "requester_id", select: "name email phone" },
+        { path: "receiver_id", select: "name email phone" },
+      ]);
 
       const io = req.app.get("io");
       if (io) {
         io.to(`order_${pickupReq._id}`).emit("pickupUpdated", pickupReq);
       }
-    }
+    
 
     return res.status(200).json({
       success: true,

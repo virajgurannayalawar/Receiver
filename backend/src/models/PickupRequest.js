@@ -83,8 +83,8 @@ const PickUp = new mongoose.Schema({
   payment: {
     status: {
       type: String,
-      enum: ['PENDING', 'SUCCESS', 'FAILED', 'UNPAID', 'PAID'],
-      default: 'PENDING',
+      enum: [ 'UNPAID', 'PAID'],
+      default: 'UNPAID',
       uppercase: true,
       trim: true
     },
