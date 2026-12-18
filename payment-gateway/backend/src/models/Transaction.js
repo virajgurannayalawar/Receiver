@@ -1,11 +1,29 @@
 const mongoose = require('mongoose');
+const { time } = require('node:console');
 
+
+const statusHistorySchema = new mongoose.Schema(
+  {
+    state: {
+      type: String,
+      enum: ['pending', 'success', 'failed'],
+      default: 'pending',
+      required: true,
+    },
+  },
+  {
+    timestamps: true, // Adds createdAt and updatedAt to each status entry
+    _id: false,       //  keeping each entry clean without an extra _id
+  }
+);
 const transactionSchema = new mongoose.Schema(
   {
     orderId: {
       type: String,
       required: true,
       trim: true,
+      unique: true,
+      index: true,
     },
     amount: {
       type: Number,
@@ -16,9 +34,9 @@ const transactionSchema = new mongoose.Schema(
       default: 'INR',
     },
     status: {
-      type: String,
-      enum: ['pending', 'success', 'failed'],
-      default: 'pending',
+      type:[ statusHistorySchema],
+      default:()=>[{state:"pending"}]
+
     },
   },
   {
