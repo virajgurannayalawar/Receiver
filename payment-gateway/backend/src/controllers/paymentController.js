@@ -8,27 +8,74 @@ const { signRequest } = require('../../utils/hmac');
 const createQR = async (req, res) => {
   try {
     const { orderId, amount } = req.body;
+    Amount=Number(amount);
+    OrderId=String(orderId);
 
-    if (!orderId || amount === undefined || amount === null) {
+    if (!OrderId || Amount === undefined || Amount === null) {
       return res.status(400).json({
         success: false,
         message: 'orderId and amount are required',
       });
     }
 
-    // Create transaction document in MongoDB with status 'pending'
-    const transaction = await Transaction.create({
-      orderId: String(orderId),
-      amount: Number(amount),
+
+    //  atomic creation of QR
+    let transaction = await Transaction.findOneAndUpdate(
+      {
+    orderId: OrderId,
+
+    },
+    {$setOnInsert: {
+      orderId: OrderId,
+      amount:Amount,
       currency: 'INR',
-      status: 'pending',
+      status: [{ state: "pending" } ]
+    }
+    }
+    ,
+    {
+      upsert:true
     });
 
-    // Format QR payload exactly as requested
+    if(transaction){
+      const latestStatus = transaction.status.at(-1)?.state;
+    if(latestStatus==="success"){
+      return res.status(409).json({message:"This payment has already been completed"})
+
+    }else if(latestStatus==="pending"){
+      return res.status(409).json({message:"An active QR code already exists for this order. Please complete or wait for it to expire."})
+    }else if(latestStatus==="failed"){ 
+
+      
+      const updated=await Transaction.findOneAndUpdate(
+        {_id:transaction._id,
+          $expr:{
+            $eq:[{$last:"$status.state"},"failed"]
+          }
+ 
+        },
+        {
+          $push: { status: { state: "pending" } }
+        },
+        {
+          new:true
+        }
+      )
+
+      if(!updated){
+      return res.status(409).json({message:"An active QR code already exists for this order. Please complete or wait for it to expire."})
+      }
+    }
+   } 
+
+
+  transaction=await Transaction.findOne({orderId:OrderId});
+  if(transaction)  {
+ // Format QR payload exactly as requested
     const Payload = {
-      orderId: orderId,
+      orderId: OrderId,
       transactionId: transaction._id.toString(),
-      amount: Number(amount),
+      amount: Amount,
       currency: 'INR',
       timestamp: Date.now(),
     };
@@ -39,10 +86,14 @@ const createQR = async (req, res) => {
       success: true,
       qrString: finalQrString,
       transactionId: transaction._id,
-      orderId: transaction.orderId,
-      amount: transaction.amount,
-      status: transaction.status,
+      orderId: OrderId,
+      amount: Amount,
+      status: "success",
     });
+
+  } 
+
+   
   } catch (error) {
     console.error('Error creating QR:', error);
     return res.status(500).json({
@@ -67,7 +118,6 @@ const processPayment = async (req, res) => {
       });
     }
 
-    const updatedStatus = status === 'success' ? 'success' : 'failed';
 
     const transaction = await Transaction.findById(transactionId);
 
@@ -86,14 +136,13 @@ const processPayment = async (req, res) => {
     }
     transaction.status="success";
     await transaction.save();
-    const path="/api/psp/transactionUpdate";
+    const path="/api/psp/transactionSucced";
     const merchantUrl =process.env.MERCHANT_URL;
     let webhookStatus = 'not_configured';
     const rawBody={
             transactionId: transaction._id.toString(),
             orderId: transaction.orderId,
             amount: transaction.amount,
-            status: transaction.status,
             currency: transaction.currency,
             timestamp: Date.now(),
           };
@@ -104,7 +153,7 @@ const processPayment = async (req, res) => {
         await axios.post(
           `${merchantUrl}${path}`,
           rawBody
-           ,
+           ,  
           {
             headers:{
               ...signRequest({
