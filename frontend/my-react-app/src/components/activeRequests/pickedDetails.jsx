@@ -1,9 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { ban } from "../../redux/banCheck.js";
-import { suspect } from "../../redux/checkSuspect.js";
-import { setIsAuthenticated } from "../../redux/authentication.js";
-import { updateSelectedPickup } from "../../redux/selectedPickup.js";
+import { useSelector } from "react-redux";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
 
@@ -11,10 +7,8 @@ function UploadWidget({ onUploadSuccess, existingUrl }) {
   const [loading, setLoading] = useState(false);
   const [fileName, setFileName] = useState("");
   const [uploadedUrl, setUploadedUrl] = useState(existingUrl || "");
-  const authentication = useSelector((state) => state.authentication.value);
   const fileInputRef = useRef(null);
-  const dispatch = useDispatch();
-  const { getUploadSignature, uploadToCloudinary: uploadToCloudinaryApi } = useReceiverApi();
+  const { uploadPickupProof } = useReceiverApi();
 
   useEffect(() => {
     if (existingUrl) {
@@ -26,38 +20,13 @@ function UploadWidget({ onUploadSuccess, existingUrl }) {
     if (existingUrl || uploadedUrl) return; // Stop multiple uploads if URL already exists
     setLoading(true);
     try {
-      const sigRes = await getUploadSignature(authentication?.token);
-      const { signature, timestamp, apiKey } = sigRes.data;
-
-      const data = new FormData();
-      data.append("file", file);
-      data.append("signature", signature);
-      data.append("timestamp", timestamp);
-      data.append("api_key", apiKey);
-
-      const res = await uploadToCloudinaryApi(data, { withCredentials: false });
-
-      const url = res.data.secure_url;
+      const url = await uploadPickupProof(file);
+      if (!url) throw new Error("Cloudinary did not return an uploaded image URL.");
       setUploadedUrl(url);
       if (onUploadSuccess) {
         onUploadSuccess(url);
       }
-    } catch (error) {
-      const serverMessage = error.response?.data?.message;
-
-      if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
-        dispatch(ban());
-        return;
-      }
-      if (serverMessage === "Device is suspected need further verification.please verify face  ") {
-        dispatch(suspect());
-        return;
-      }
-      if (serverMessage === "session expired") {
-        dispatch(setIsAuthenticated(false));
-        return;
-      }
-      console.error("Cloudinary upload failed:", error);
+    } catch {
       setFileName("");
     } finally {
       setLoading(false);
@@ -131,9 +100,7 @@ function UploadWidget({ onUploadSuccess, existingUrl }) {
 
 export default function PickedDetails({ task, onBack, onConfirmPicked }) {
   const [uploadedProofUrl, setUploadedProofUrl] = useState("");
-  const authentication = useSelector((state) => state.authentication.value);
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
-  const dispatch = useDispatch();
   const { confirmPickup: confirmPickupApi } = useReceiverApi();
 
   if (!task) {
@@ -163,42 +130,13 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
 
   const confirmPickup = async () => {
     if (isConfirmed) return;
-    try {
-      const response = await confirmPickupApi(
-        {
-          pickupId: currentTask._id,
-          taskId: currentTask._id,
-          pickupProofUrl: proofUrl,
-        },
-        {
-          withCredentials: true,
-          headers: {
-            Authorization: `Bearer ${authentication?.token}`,
-          },
-        }
-      );
-      dispatch(updateSelectedPickup(response.data.data));
-      if (onConfirmPicked) {
-        await onConfirmPicked({ ...currentTask, pickupProofUrl: proofUrl, responseData: response.data });
-      }
-    } catch (error) {
-      const serverMessage = error.response?.data?.message;
-
-      if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
-        dispatch(ban());
-        throw error;
-      }
-      if (serverMessage === "Device is suspected need further verification.please verify face  ") {
-        dispatch(suspect());
-        throw error;
-      }
-      if (serverMessage === "session expired") {
-        dispatch(setIsAuthenticated(false));
-        throw error;
-      }
-      console.error("Confirm pickup error:", error);
-      throw error;
-    }
+    await confirmPickupApi({
+      pickupId: currentTask._id,
+      taskId: currentTask._id,
+      pickupProofUrl: proofUrl,
+      currentTask,
+      onConfirmPicked,
+    });
   };
 
   return (

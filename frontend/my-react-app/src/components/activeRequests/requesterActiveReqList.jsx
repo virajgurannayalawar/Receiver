@@ -15,17 +15,14 @@ export default function Active() {
   const { fetchActiveRequests: fetchActiveRequestsApi } = useRequesterApi();
 
   const fetchActiveRequests = useCallback(async () => {
-    try {
-      const response = await fetchActiveRequestsApi();
-      if (response.data.activeReqs) {
-        setActiveReqs(response.data.activeReqs);
-      }
-    } catch (err) {
-      console.error("Failed to fetch active requests:", err);
+    const response = await fetchActiveRequestsApi();
+    if (response?.data?.activeReqs) {
+      setActiveReqs(response.data.activeReqs);
+      setError("");
+    } else if (response === null) {
       setError("Failed to load active requests");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [fetchActiveRequestsApi]);
 
   useEffect(() => {

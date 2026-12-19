@@ -5,7 +5,6 @@ import { useSelector, useDispatch } from "react-redux";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
 import { useAuth } from "../../api/useAuth.js";
 import useSocket from "../../hooks/useSocket.js";
-import { setPickupReqs } from "../../redux/pickupReq.js";
 
 
 // Redux Actions
@@ -73,43 +72,11 @@ export default function Dashboard() {
       },
       { timeout: 10000 }
     );
-  }, [dispatch, fetchPickupRequestsApi]);
+  }, [dispatch]);
 
   useEffect(() => {
-    const fetchPickupRequests = async () => {
-      try {
-        const response = await fetchPickupRequestsApi();
-
-        dispatch(setPickupReqs(response.data.pickupReqs));
-      } catch (err) {
-        console.error("Failed to fetch pickup requests:", err);
-
-        const serverMessage = err.response?.data?.message;
-
-        if (
-          serverMessage === "User is banned" ||
-          serverMessage === "Device is banned"
-        ) {
-          dispatch(ban());
-          return;
-        }
-
-        if (
-          serverMessage ===
-          "Device is suspected need further verification.please verify face"
-        ) {
-          dispatch(suspect());
-          return;
-        }
-
-        if (serverMessage === "session expired") {
-          dispatch(setIsAuthenticated(false));
-        }
-      }
-    };
-
-    fetchPickupRequests();
-  }, [dispatch]);
+    fetchPickupRequestsApi();
+  }, [fetchPickupRequestsApi]);
 
   useSocket("newPickup", (pickup) => {
     if (!pickupReqs.some((req) => req._id === pickup._id)) {

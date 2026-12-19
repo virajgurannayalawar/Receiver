@@ -42,11 +42,7 @@ export default function PaytmQRWidget({ task }) {
     setError("");
     setQrString("");
     try {
-      const response = await receivePayment(currentTask._id);
-      const nextQrString = response.data?.qrString;
-      if (!nextQrString) {
-        throw new Error("Payment gateway did not return a QR code.");
-      }
+      const nextQrString = await receivePayment(currentTask._id);
       setQrString(nextQrString);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not create a payment QR code.");

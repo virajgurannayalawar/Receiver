@@ -1,11 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useRequesterApi } from "../../api/useRequesterApi.js";
-import { ban } from "../../redux/banCheck.js";
-import { suspect, unSuspect } from "../../redux/checkSuspect.js"
-import { setIsAuthenticated } from "../../redux/authentication.js";
-import { setRequesterRequested } from "../../redux/requesterRequested.js"
-import {setRequesterTab} from "../../redux/requesterTab.js"
 
 const getBrandIcon = (name) => {
 
@@ -35,47 +30,16 @@ const getBrandIcon = (name) => {
 function UploadWidget({ setFormData }) {
     const [loading, setLoading] = useState(false);
     const [fileName, setFileName] = useState("");
-    const authentication = useSelector(state => state.authentication.value)
     const fileInputRef = useRef(null);
-    const dispatch = useDispatch();
-    const { getUploadSignature, uploadToCloudinary: uploadToCloudinaryApi } = useRequesterApi();
+    const { uploadRequesterScreenshot } = useRequesterApi();
 
-    const uploadToCloudinary = async (file) => {
+    const uploadScreenshot = async (file) => {
         setLoading(true);
         try {
-
-            const sigRes = await getUploadSignature(authentication.token);
-            const { signature, timestamp, apiKey } = sigRes.data;
-
-
-            const data = new FormData();
-            data.append("file", file);
-            data.append("signature", signature);
-            data.append("timestamp", timestamp);
-            data.append("api_key", apiKey);
-
-
-            const res = await uploadToCloudinaryApi(data, { withCredentials: false });
-
-
-            setFormData(prev => ({ ...prev, screenshot_url: res.data.secure_url }));
-        } catch (error) {
-
-            const serverMessage = error.response?.data?.message;
-
-            if (serverMessage == "User is banned" || serverMessage == "Device is banned") {
-                dispatch(ban())
-                return
-            }
-            if (serverMessage == "Device is suspected need further verification.please verify face  ") {
-                dispatch(suspect())
-                return
-            }
-            if (serverMessage == "session expired") {
-                dispatch(setIsAuthenticated(false))
-                return
-            }
-            console.error("Cloudinary upload failed:", error);
+            const secureUrl = await uploadRequesterScreenshot(file);
+            if (!secureUrl) throw new Error("Cloudinary did not return an uploaded image URL.");
+            setFormData(prev => ({ ...prev, screenshot_url: secureUrl }));
+        } catch {
             setFileName("");
         } finally {
             setLoading(false);
@@ -86,7 +50,7 @@ function UploadWidget({ setFormData }) {
         const selectedFile = e.target.files[0];
         if (selectedFile) {
             setFileName(selectedFile.name);
-            uploadToCloudinary(selectedFile);
+            uploadScreenshot(selectedFile);
         }
     };
 
@@ -324,7 +288,6 @@ export default function ReqPickup() {
     const deviceFingerPrint = useSelector(state => state.deviceFingerPrint.value);
     const location = useSelector(state => state.location.value);
 
-    const dispatch = useDispatch();
     const { savePickupRequest } = useRequesterApi();
 
     useEffect(() => {
@@ -334,57 +297,26 @@ export default function ReqPickup() {
     }, [currentStep, savePickupRequest]);
 
     const savePickupReq = async () => {
-        try {
-            const response = await savePickupRequest({
-                token: authentication.token,
-                vendor: formData.vendor,
-                delivery_partner: formData.delivery_partner,
-                item_name: formData.item_name,
-                item_weight: formData.item_weight,
-                arrival_time: formData.arrival_time,
-                block: formData.block,
-                floor: formData.floor,
-                room: formData.room,
-                screenshot_url: formData.screenshot_url,
-
-                security: {
-                    device_fingerprint: deviceFingerPrint,
-                },
-                currentLocation: {
-                    type: 'Point',
-                    coordinates: [location.longitude, location.latitude]
-                },
-                role: "client"
-            });
-            if (response.data) {
-                dispatch(setRequesterRequested(true))
-                dispatch(setRequesterTab("active"))
-
-            }
-
-        } catch (error) {
-            const serverMessage = error.response?.data?.message;
-
-            if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
-                dispatch(ban());
-                return;
-            }
-            if (serverMessage === "Device is suspected need further verification.please verify face  ") {
-                dispatch(suspect());
-                return;
-            }
-            if (serverMessage === "session expired") {
-                dispatch(setIsAuthenticated(false));
-                return;
-            }
-            console.error(error);
-        }
-
-        finally {
-            console.log("Request completed");
-        }
-
-
+        await savePickupRequest({
+            token: authentication.token,
+            vendor: formData.vendor,
+            delivery_partner: formData.delivery_partner,
+            item_name: formData.item_name,
+            item_weight: formData.item_weight,
+            arrival_time: formData.arrival_time,
+            block: formData.block,
+            floor: formData.floor,
+            room: formData.room,
+            screenshot_url: formData.screenshot_url,
+            security: {
+                device_fingerprint: deviceFingerPrint,
+            },
+            currentLocation: {
+                type: 'Point',
+                coordinates: [location.longitude, location.latitude]
+            },
+            role: "client"
+        });
     };
     return (<div >
         {currentStep === 'FORM' && (<Form onNext={() => setCurrentStep('SUCCESS')} setFormData={setFormData} formData={formData} />)}

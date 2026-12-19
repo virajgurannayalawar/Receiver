@@ -1,15 +1,9 @@
-import { useSelector, useDispatch } from "react-redux";
-import { ban } from "../../redux/banCheck.js";
-import { suspect } from "../../redux/checkSuspect.js";
-import { setIsAuthenticated } from "../../redux/authentication.js";
-import { updateSelectedPickup } from "../../redux/selectedPickup.js";
+import { useSelector } from "react-redux";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
 
 export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
-  const authentication = useSelector((state) => state.authentication.value);
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
-  const dispatch = useDispatch();
   const { confirmArrival: confirmArrivalApi } = useReceiverApi();
 
   if (!task) {
@@ -36,42 +30,11 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
 
   const confirmArrival = async () => {
     if (isArrivalConfirmed) return;
-
-    try {
-      const response = await confirmArrivalApi(
-        {
-          pickupId: currentTask._id,
-          taskId: currentTask._id,
-        },
-        {
-          withCredentials: true,
-          headers: {
-            Authorization: `Bearer ${authentication?.token}`,
-          },
-        }
-      );
-      dispatch(updateSelectedPickup(response.data.data));
-      if (onConfirmArrived) {
-        await onConfirmArrived({ ...response.data.data, responseData: response.data });
-      }
-    } catch (error) {
-      const serverMessage = error.response?.data?.message;
-
-      if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
-        dispatch(ban());
-        throw error;
-      }
-      if (serverMessage === "Device is suspected need further verification.please verify face  ") {
-        dispatch(suspect());
-        throw error;
-      }
-      if (serverMessage === "session expired") {
-        dispatch(setIsAuthenticated(false));
-        throw error;
-      }
-      console.error("Confirm arrival error:", error);
-      throw error;
-    }
+    await confirmArrivalApi({
+      pickupId: currentTask._id,
+      taskId: currentTask._id,
+      onConfirmArrived,
+    });
   };
 
   return (

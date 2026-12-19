@@ -15,17 +15,14 @@ export default function Active() {
   const { fetchActiveTasks } = useReceiverApi();
 
   const fetchTasks = useCallback(async () => {
-    try {
-      const response = await fetchActiveTasks();
-      if (response.data.activeTasks) {
-        setActiveTasks(response.data.activeTasks);
-      }
-    } catch (err) {
-      console.error("Failed to fetch active tasks:", err);
+    const response = await fetchActiveTasks();
+    if (response?.data?.activeTasks) {
+      setActiveTasks(response.data.activeTasks);
+      setError("");
+    } else if (response === null) {
       setError("Failed to load active tasks");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [fetchActiveTasks]);
 
   useEffect(() => {

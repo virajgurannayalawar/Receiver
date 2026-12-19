@@ -1,16 +1,11 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useSelector, useDispatch } from "react-redux";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
-import { setReceiverAccepted } from "../../redux/receiverAccepted";
-import { setReceiverTab } from "../../redux/receiverTab";
-import { setSelectedTask } from "../../redux/selectedPickup.js";
 
 export default function LiveReq({pickup}) {
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const startXRef = useRef(0);
   const startDragXRef = useRef(0);
-  const dispatch = useDispatch();
   const { acceptPickup } = useReceiverApi();
  
 
@@ -54,47 +49,17 @@ export default function LiveReq({pickup}) {
     };
 
     const handleEnd = async() => {
-     try{ if (!isDragging) return;
+      if (!isDragging) return;
       setIsDragging(false);
 
       if (dragX >= MAX_DRAG * 0.85) {
         setDragX(MAX_DRAG);
-          
-          const response = await acceptPickup(pickup._id);
-      if(response)
-         {
-           alert("accepted");
-           dispatch(setReceiverAccepted(true))
-           dispatch(setSelectedTask(response.data.data));
-           dispatch(setReceiverTab("active")); 
-           setDragX(0);}
-        } 
+        await acceptPickup(pickup._id);
+        setDragX(0);
+        }
        else {
         setDragX(0);
-      }}catch (err) {
-            const serverMessage = err.response?.data?.message;
-      
-            if (
-              serverMessage === "User is banned" ||
-              serverMessage === "Device is banned"
-            ) {
-              dispatch(ban());
-              return;
-            }
-            if (
-              serverMessage ===
-              "Device is suspected need further verification.please verify face"
-            ) {
-              dispatch(suspect());
-              return;
-            }
-            if (serverMessage === "session expired") {
-              dispatch(setIsAuthenticated(false));
-              return;
-            }
-      
-            console.error("Error while  accepting:", err);
-          }
+      }
     };
 
     if (isDragging) {
@@ -110,7 +75,7 @@ export default function LiveReq({pickup}) {
       window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", handleEnd);
     };
-  }, [isDragging,dragX, MAX_DRAG]);
+  }, [isDragging, dragX, MAX_DRAG, acceptPickup, pickup._id]);
 
   return (
     <div className="w-full bg-white rounded-2xl shadow-md border border-gray-100 p-4 space-y-4 my-3">
