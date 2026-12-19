@@ -223,7 +223,6 @@ export const createQr = async (req, res) => {
     const { orderId } = req.body;
     const amount = Number(process.env.AMOUNT);
     
-    console.log("hi")
     if (!orderId) {
       return res.status(400).json({
         success: false,
@@ -546,7 +545,7 @@ export const confirmDelivery = async (req, res) => {
       });
     }
 
-    if (pickupReq.payment?.status !== "PAID") {
+    if (pickupReq.payment?.status !== "SUCCESS") {
       return res.status(409).json({
         success: false,
         message: "Payment must be completed before delivery can be confirmed",

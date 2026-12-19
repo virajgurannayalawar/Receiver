@@ -1,9 +1,5 @@
 import { useState, useRef } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import { ban } from "../../redux/banCheck.js";
-import { suspect } from "../../redux/checkSuspect.js";
-import { setIsAuthenticated } from "../../redux/authentication.js";
-import { updateSelectedPickup } from "../../redux/selectedPickup.js";
+import { useSelector } from "react-redux";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
 import PaytmQRWidget from "./PaytmQRWidget.jsx";
@@ -24,7 +20,7 @@ function LegacyPaytmQRWidget({ qrUrl }) {
       <div className="flex items-center justify-between w-full border-b border-gray-200 pb-2">
         <span className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-          Paytm Gateway Payment
+           Gateway Payment
         </span>
         <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 uppercase tracking-wider">
           UPI QR
@@ -196,7 +192,6 @@ function DeliveryPinWidget({ expectedPin, onPinComplete }) {
 export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
   const [enteredPin, setEnteredPin] = useState("");
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
-  const dispatch = useDispatch();
   const { confirmDelivery: confirmDeliveryApi } = useReceiverApi();
 
   if (!task) {
@@ -224,39 +219,13 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
     String(currentTask.status || "").toUpperCase()
   );
 
-  const confirmDelivery = async () => {
-    try {
-      const response = await confirmDeliveryApi({
-        taskId: currentTask._id,
-        releasePin: enteredPin,
-      });
-      if (response.data?.data) {
-        dispatch(updateSelectedPickup(response.data.data));
-      }
-      if (onConfirmDelivered) {
-        await onConfirmDelivered({ ...currentTask, releasePin: enteredPin, responseData: response.data });
-      }
-      console.log(response)
-    } catch (error) {
-      console.log(error);
-      const serverMessage = error.response?.data?.message;
-
-      if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
-        dispatch(ban());
-        throw error;
-      }
-      if (serverMessage === "Device is suspected need further verification.please verify face  ") {
-        dispatch(suspect());
-        throw error;
-      }
-      if (serverMessage === "session expired") {
-        dispatch(setIsAuthenticated(false));
-        throw error;
-      }
-      console.error("Confirm delivery error:", error);
-      throw error;
-    }
-  };
+  const confirmDelivery = () =>
+    confirmDeliveryApi({
+      taskId: currentTask._id,
+      releasePin: enteredPin,
+      currentTask,
+      onConfirmDelivered,
+    });
 
   return (
     <div className="w-full max-w-md mx-auto space-y-5 p-4 bg-white rounded-2xl shadow-sm border border-gray-100 font-sans">
