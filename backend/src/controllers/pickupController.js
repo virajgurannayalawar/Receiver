@@ -222,7 +222,6 @@ export const createQr = async (req, res) => {
   try {
     const { orderId } = req.body;
     const amount = Number(process.env.AMOUNT);
-    
     if (!orderId) {
       return res.status(400).json({
         success: false,
@@ -252,8 +251,9 @@ export const createQr = async (req, res) => {
     }
     
   );
- 
-    if ( !response.data.success) {
+  
+  
+  if ( !response.data.success) {
       return res.status(response.status || 500).json({
         success: false,
         message: response.data?.message || "Failed to create QR code from payment gateway",
@@ -270,7 +270,7 @@ export const createQr = async (req, res) => {
       data: response.data,
     });
   } catch (error) {
-    console.error("Error in receiving Payment:", error);
+    console.error("Error in receiving Payment:", error.message);
     return res.status(500).json({
       success: false,
       message: "Internal server error while connecting to payment gateway",

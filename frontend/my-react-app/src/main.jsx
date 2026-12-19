@@ -10,7 +10,7 @@ import BottomUp from './components/bottomUp.jsx'
 const development = false
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode>
+  // <StrictMode>
    <Provider store={store}>
      {!development ? ( <App />) : ( 
        <>
@@ -18,5 +18,5 @@ createRoot(document.getElementById('root')).render(
        </>
      )}
     </Provider>
-  </StrictMode>,
+  // </StrictMode>,
 )

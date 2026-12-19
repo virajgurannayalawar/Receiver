@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useSelector } from "react-redux";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
@@ -16,6 +16,22 @@ export default function PaytmQRWidget({ task }) {
   const isPaid = paymentStatus === "SUCCESS";
   const isFailed = paymentStatus === "FAILED";
 
+  useEffect(() => {
+    if (isFailed) {
+      setQrString("");
+    }
+  }, [
+    isFailed,
+    paymentStatus,
+    payment.transactionId,
+    payment.paidAt,
+  ]);
+
+  useEffect(() => {
+    setQrString("");
+    setError("");
+  }, [currentTask?._id]);
+
   const createQr = async () => {
     if (!currentTask?._id) {
       setError("Pickup order is not available.");
@@ -24,10 +40,14 @@ export default function PaytmQRWidget({ task }) {
 
     setIsLoading(true);
     setError("");
+    setQrString("");
     try {
       const response = await receivePayment(currentTask._id);
-
-      setQrString(response.data.qrString);
+      const nextQrString = response.data?.qrString;
+      if (!nextQrString) {
+        throw new Error("Payment gateway did not return a QR code.");
+      }
+      setQrString(nextQrString);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Could not create a payment QR code.");
     } finally {
@@ -52,21 +72,31 @@ export default function PaytmQRWidget({ task }) {
         <span className="text-[10px] font-extrabold px-2 py-0.5 bg-blue-100 text-blue-800 uppercase">UPI QR</span>
       </div>
 
-      {qrString && !isFailed && (
+      {qrString && (
         <div className="flex justify-center bg-white p-3 border border-gray-200">
           <QRCodeSVG value={qrString} size={208} level="M" includeMargin />
         </div>
       )}
 
       {error && <p className="text-xs font-medium text-red-600">{error}</p>}
-      {isFailed && <p className="text-xs font-medium text-red-600">Payment failed. Generate a new QR code to retry.</p>}
+      {isFailed && !qrString && (
+        <p className="text-xs font-medium text-red-600">
+          Payment failed. Generate a new QR code to retry.
+        </p>
+      )}
 
       <button
         onClick={createQr}
         disabled={isLoading}
         className="w-full bg-blue-600 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-400"
       >
-        {isLoading ? "Generating QR..." : isFailed ? "Retry Payment" : qrString ? "QR Generated" : "Show QR"}
+        {isLoading
+          ? "Generating QR..."
+          : qrString
+            ? "Generate New QR"
+            : isFailed
+              ? "Retry Payment"
+              : "Show QR"}
       </button>
     </div>
   );
