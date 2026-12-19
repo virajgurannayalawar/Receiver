@@ -34,6 +34,15 @@ export default function RequesterRequest({ request, onBack }) {
         details?.pickupProofUrl || request?.pickupProofUrl || ""
     );
     const [currentReceiver, setCurrentReceiver] = useState(receiver_id || null);
+    const currentPayment =
+        String(selectedReq?._id) === String(_id)
+            ? selectedReq?.payment
+            : request.payment;
+
+    const isPaymentComplete = (payment) => {
+        const paymentStatus = String(payment?.status || "").toUpperCase();
+        return ["SUCCESS", "PAID"].includes(paymentStatus) && Boolean(payment?.transactionId);
+    };
 
     // Sync state if request prop updates
     useEffect(() => {
@@ -84,7 +93,11 @@ export default function RequesterRequest({ request, onBack }) {
 
             const updatedStatus = data?.status || data?.pickupReq?.status || data?.data?.status || "PICKED_UP";
             const normalizedStatus = updatedStatus.toUpperCase();
-            const payment = data?.payment || data?.pickupReq?.payment || data?.data?.payment;
+            const payment =
+                data?.payment ||
+                data?.pickupReq?.payment ||
+                data?.data?.payment ||
+                data?.data?.data?.payment;
             const uploadedProof =
                 data?.pickupProofUrl ||
                 data?.proofUrl ||
@@ -97,7 +110,7 @@ export default function RequesterRequest({ request, onBack }) {
                 setProofImgUrl(uploadedProof);
             }
 
-            if (normalizedStatus === "PAID" && payment?.status?.toUpperCase() === "PAID" && payment.transactionId) {
+            if (normalizedStatus === "PAID" && isPaymentComplete(payment)) {
                 setShowProofPopup(false);
                 setShowTransactionPopup(true);
             } else if (["PICKED_UP", "PICKED"].includes(normalizedStatus)) {
@@ -139,10 +152,7 @@ export default function RequesterRequest({ request, onBack }) {
     };
 
     const handlePaidMilestoneClick = () => {
-        const payment = selectedReq?.payment || request.payment;
-        const isPaymentComplete = payment?.status?.toUpperCase() === "PAID" && Boolean(payment.transactionId);
-
-        if (isPaymentComplete) {
+        if (isPaymentComplete(currentPayment)) {
             setShowTransactionPopup(true);
         }
     };
@@ -389,7 +399,7 @@ export default function RequesterRequest({ request, onBack }) {
 
             <TransactionPopup
                 isOpen={showTransactionPopup}
-                payment={request.payment}
+                payment={currentPayment}
                 onClose={() => setShowTransactionPopup(false)}
             />
         </div>
