@@ -280,9 +280,8 @@ export default function ReqPickup() {
         block: "",
         floor: "",
         room: "",
-        screenshot_url: "",
-        item_weight: "",
-        arrival_time: ""
+        screenshot_url: ""
+
     });
 
     const deviceFingerPrint = useSelector(state => state.deviceFingerPrint.value);
