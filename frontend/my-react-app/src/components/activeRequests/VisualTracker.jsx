@@ -18,6 +18,7 @@ export default function VisualTracker({
 
   // Magnetic spring-back resistance offset for stepper
   const [rubberOffset, setRubberOffset] = useState({ x: 0, y: 0 });
+  const [isDraggingStepper, setIsDraggingStepper] = useState(false);
 
   const isDraggingIconRef = useRef(false);
   const isDraggingStepperRef = useRef(false);
@@ -73,6 +74,7 @@ export default function VisualTracker({
   // Drag Handlers for Stepper Resistance (Mouse + Touch)
   const handleStepperStart = (clientX, clientY) => {
     isDraggingStepperRef.current = true;
+    setIsDraggingStepper(true);
     startMouseRef.current = { x: clientX, y: clientY };
   };
 
@@ -116,6 +118,7 @@ export default function VisualTracker({
       isDraggingIconRef.current = false;
       if (isDraggingStepperRef.current) {
         isDraggingStepperRef.current = false;
+        setIsDraggingStepper(false);
         setRubberOffset({ x: 0, y: 0 }); // Spring back immediately
       }
     };
@@ -212,7 +215,7 @@ export default function VisualTracker({
       }
       style={{
         transform: `translate3d(${rubberOffset.x}px, ${rubberOffset.y}px, 0)`,
-        transition: isDraggingStepperRef.current
+        transition: isDraggingStepper
           ? "none"
           : "transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.35)",
       }}
