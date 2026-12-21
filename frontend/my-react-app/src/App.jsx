@@ -10,7 +10,6 @@ import { useSelector, useDispatch } from 'react-redux'
 import { setDeviceFingerPrint } from "./redux/deviceFingerPrint.js";
  
 import { useAuth } from "./api/useAuth.js";
-import axios from "axios";
 
 function App() {
 
@@ -21,7 +20,6 @@ function App() {
     const authentication = useSelector(state => state.authentication.value)
     const {verifySession,checkRole,loading}=useAuth()
 
-    axios.defaults.withCredentials=true;
 
 
     // Verify User Session
