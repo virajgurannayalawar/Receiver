@@ -4,6 +4,7 @@ import { generateReleasePin } from "../utils/releasePin.js";
 import { mongoose } from "mongoose";
 import axios from "axios";
 import { signRequest } from "../utils/hmac.js";
+import mongoose from "mongoose";
  
 export const pickup = async (req, res) => {
     try {
@@ -46,7 +47,7 @@ export const pickup = async (req, res) => {
     },
     screenshot_url
   },
-  status: "PENDING"
+  status: "REQUESTED"
 });
 
 const io=req.app.get("io");
@@ -94,7 +95,7 @@ export const activePickups = async (req, res) => {
 // Fetch all pending/requested pickup requests sorted descending by arrival_time
 export const fetchPickupRequests = async (req, res) => {
   try {
-    const pickupReqs = await PickUp.find({ status: { $in: ["REQUESTED", "PENDING"] } })
+    const pickupReqs = await PickUp.find({ status: "REQUESTED" })
       .populate("requester_id", "name email phone")
       .sort({ "details.arrival_time": -1 });
 
@@ -116,17 +117,36 @@ export const fetchPickupRequests = async (req, res) => {
 // Assign receiver to pickup request and set status to ACCEPTED
 export const assignReceiver = async (req, res) => {
   try {
-    const { pickup_id, pickupId } = req.body;
-    const id = pickup_id || pickupId;
-
+    const {  pickupId } = req.body;
+    const id = String(pickupId);
+ 
     if (!id) {
       return res.status(400).json({
         success: false,
-        message: "Pickup ID (pickup_id) is required",
+        message: "Pickup ID is required",
       });
     }
-
-    const pickupReq = await PickUp.findById(id);
+    const valid= mongoose.isValidObjectId(id);
+    if(!valid){
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Pickup ID ",
+      });
+    }
+    const pickupReq = await PickUp.findOneAndUpdate({
+      _id:id,
+      status:"REQUESTED"
+    },
+    {
+      $set:{
+        status:"ACCEPTED",
+        receiver_id : req.user.id,
+      }
+    }
+    ,{
+      returnDocument:"after",
+    }
+  );
 
     if (!pickupReq) {
       return res.status(404).json({
@@ -134,13 +154,22 @@ export const assignReceiver = async (req, res) => {
         message: "Pickup request not found",
       });
     }
+ 
+    // await pickupReq.populate("receiver_id", "name email phone");
+    // await pickupReq.populate("requester_id", "name email phone");
+    // or
+  //  await pickupReq
+  // .populate("receiver_id", "name email phone")
+  // .populate("requester_id", "name email phone");
+//   or 
+//   await pickupReq.populate([
+//   { path: "receiver_id", select: "name email phone" },
+//   { path: "requester_id", select: "name email phone" },
+// ]);
 
-    pickupReq.status = "ACCEPTED";
-    pickupReq.receiver_id = req.user.id || req.user._id;
+// or
 
-    await pickupReq.save();
-    await pickupReq.populate("receiver_id", "name email phone");
-    await pickupReq.populate("requester_id", "name email phone");
+await pickupReq.populate("receiver_id requester_id", "name email phone");
 
     // The requester and receiver active tabs share this order room.
     const io = req.app.get("io");
@@ -197,7 +226,7 @@ export const fetchActiveReq = async (req, res) => {
 
     const activeReqs = await PickUp.find({
       $or: [{ requester_id: requesterId }, { client_id: requesterId }],
-      status: { $in: ["REQUESTED", "PENDING", "ACCEPTED", "PICKED_UP", "PICKED", "ARRIVED", "PAID"] }
+      status: { $in: ["REQUESTED", "ACCEPTED", "PICKED_UP", "PICKED", "ARRIVED", "PAID"] }
     })
       .populate("receiver_id", "name email phone")
       .sort({ updatedAt: -1 });
