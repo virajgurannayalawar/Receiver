@@ -373,7 +373,7 @@ export default function Register() {
                 recaptchaVerifierRef.current = new RecaptchaVerifier(auth, "recaptcha-container",
                     {
                         size: "invisible",
-                        callback: (response) => {
+                        callback: () => {
                             console.log("Recaptcha resolved");
 
                         },

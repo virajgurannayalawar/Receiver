@@ -20,7 +20,6 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
   
   const {
     destination,
-    selectedLandmark,
     targetRequesterPos
   }=useRequesterDestination({task,requesterLocation});
   
@@ -29,8 +28,6 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
     accuracy,
     heading,
     isLocating,
-    errorMsg,
-    isSecureOrigin,
     requestLocation
   }=useUserLocation(defaultInitialPos)
   
@@ -40,7 +37,6 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
     const effectiveReceiverLocation = receiverLocation || displayLocation || userLocation;
   // Fetch OSRM Road Route & calculate shortest distance from receiver to requester location
   const {
-    fullRoadPath,
   remainingPath,
   loadingRoute,
   shortestDistance,

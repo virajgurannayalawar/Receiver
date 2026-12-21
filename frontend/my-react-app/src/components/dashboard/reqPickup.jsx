@@ -101,7 +101,6 @@ function Form({ onNext, formData, setFormData }) {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState(formData.vendor || '');
     const dropdownRef = useRef(null);
-    const [file, setFile] = useState(null)
 
     const rawList = "Amazon,Uber Eats,DoorDash,Zomato,Swiggy,Flipkart,Instacart,Deliveroo,Grubhub,Just Eat,JioMart,Gopuff,Blinkit,BigBasket,Zepto,Swiggy Instamart,Tata Neu,Lalamove,Rapido,Porter,Dunzo,Borzo,BBnow,Ola Dash";
     const items = rawList.split(',');

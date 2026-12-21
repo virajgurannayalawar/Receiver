@@ -12,7 +12,6 @@ import Profile from "./profile/profile.jsx";
 
 export default function ReceiverHome() {
   const tab = useSelector(state => state.receiverTab.value)
-  const receiverAccepted = useSelector(state => state.receiverAccepted.value)
    
   
   return (

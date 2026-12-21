@@ -130,7 +130,7 @@ function SuspectedLoginForm({ onNext, formData, setFormData }) {
 
 
 
-function PhoneVerification({ onNext, formData, recaptchaVerifierRef, setFcm_token, setFirebase_id_token }) {
+function PhoneVerification({ onNext, formData, recaptchaVerifierRef, setFirebase_id_token }) {
 
 
     const [confirmationResult, setConfirmationResult] = useState(null);
@@ -394,10 +394,8 @@ export default function Login() {
     // Use a string state to easily read and manage current steps
     const [currentStep, setCurrentStep] = useState('FORM');
     const [biometric_template_id, set_biometric_template_id] = useState(null)
-    const [fcm_token, setFcm_token] = useState(null)
     const [firebase_id_token, setFirebase_id_token] = useState(null)
     const isSuspected = useSelector((state) => state.checkSuspect.value)
-    const isBanned = useSelector(state => state.banCheck.value)
     const deviceFingerPrint=useSelector(state=>state.deviceFingerPrint.value)
     const{validateUser,extraValidateUser}=useAuth();
 
@@ -416,7 +414,7 @@ export default function Login() {
                 recaptchaVerifierRef.current = new RecaptchaVerifier(auth, "recaptcha-container",
                     {
                         size: "invisible",
-                        callback: (response) => {
+                        callback: () => {
                             console.log("Recaptcha resolved");
 
                         },
@@ -498,7 +496,7 @@ export default function Login() {
                 <SuspectedLoginForm onNext={() => setCurrentStep('PHONE_VERIFY')} recaptchaVerifierRef={recaptchaVerifierRef} setFormData={setFormData} formData={formData} />
             )}
                 {currentStep === 'PHONE_VERIFY' && (
-                    <PhoneVerification onNext={() => setCurrentStep('FACE_VERIFY')} recaptchaVerifierRef={recaptchaVerifierRef} formData={formData} setFirebase_id_token={setFirebase_id_token} setFcm_token={setFcm_token} />
+                    <PhoneVerification onNext={() => setCurrentStep('FACE_VERIFY')} recaptchaVerifierRef={recaptchaVerifierRef} formData={formData} setFirebase_id_token={setFirebase_id_token} />
                 )}
 
                 {currentStep === 'FACE_VERIFY' && (

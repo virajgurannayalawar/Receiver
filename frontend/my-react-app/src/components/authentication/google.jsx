@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { setIsAuthenticated  } from "../../redux/authentication.js";
-import { useSelector, useDispatch } from 'react-redux'
+import { useDispatch } from 'react-redux'
 
 export default function Google() {
-    const authentication = useSelector(state => state.authentication.value)
     const dispatch = useDispatch()
 
     useEffect(() => {

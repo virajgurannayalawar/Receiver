@@ -3,16 +3,11 @@
 import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
-import { useAuth } from "../../api/useAuth.js";
 import useSocket from "../../hooks/useSocket.js";
 
 
 // Redux Actions
-import { setIsAuthenticated } from "../../redux/authentication.js";
-import { ban } from "../../redux/banCheck.js";
-import { suspect } from "../../redux/checkSuspect.js";
 import { setLocation, setError } from "../../redux/location.js";
-import { setRole } from "../../redux/role.js";
 import LiveReq from "./liveReq.jsx";
 import { setPickupReqs } from "../../redux/pickupReq.js";
 
@@ -25,9 +20,6 @@ export default function Dashboard() {
   const pickupReqs = useSelector((state) => state.pickupReqs.value);
   const dispatch = useDispatch();
   const { fetchPickupRequests: fetchPickupRequestsApi } = useReceiverApi();
-  const { changeMode: changeModeApi, logoutUser: logoutUserApi } = useAuth();
-
-
 
   // Handle Geolocation
   useEffect(() => {
@@ -85,49 +77,6 @@ export default function Dashboard() {
     }
   });
 
-  // Logout Action
-  const logoutUser = async () => {
-    try {
-      const response = await logoutUserApi();
-      if (response) {
-        dispatch(setIsAuthenticated(false));
-      }
-    } catch (err) {
-      const serverMessage = err.response?.data?.message;
-
-      if (
-        serverMessage === "User is banned" ||
-        serverMessage === "Device is banned"
-      ) {
-        dispatch(ban());
-        return;
-      }
-      if (
-        serverMessage ===
-        "Device is suspected need further verification.please verify face"
-      ) {
-        dispatch(suspect());
-        return;
-      }
-      if (serverMessage === "session expired") {
-        dispatch(setIsAuthenticated(false));
-        return;
-      }
-
-      console.error("Error while logging out:", err);
-    }
-  };
-  const changeMode = async () => {
-
-    try {
-      const response = await changeModeApi();
-      if (response.data.currentRole) {
-        dispatch(setRole(response.data.currentRole));
-      }
-    } catch (err) {
-      console.log("error changing mode", err)
-    }
-  }
 
   return (
     <>

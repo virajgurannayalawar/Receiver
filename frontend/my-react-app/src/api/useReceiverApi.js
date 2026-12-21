@@ -154,7 +154,7 @@ export const useReceiverApi = () => {
       console.error("Confirm arrival error:", error);
       throw error;
     }
-  }, [authentication?.token, dispatch]);
+  }, [authentication, dispatch]);
 
   const confirmPickup = useCallback(async ({
     pickupId,
@@ -207,7 +207,7 @@ export const useReceiverApi = () => {
       console.error("Confirm pickup error:", error);
       throw error;
     }
-  }, [authentication?.token, dispatch]);
+  }, [authentication, dispatch]);
 
   const confirmDelivery = useCallback(async ({
     taskId,
