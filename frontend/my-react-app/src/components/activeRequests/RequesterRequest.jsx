@@ -7,22 +7,6 @@ import { useSelector } from "react-redux";
 
 export default function RequesterRequest({ request, onBack }) {
     const selectedReq = useSelector((state) => state.selectedPickup.selectedReq);
-    if (!request) {
-        return (
-            <div className="flex flex-col items-center justify-center p-6 text-center">
-                <p className="text-gray-500 mb-4">No request details available.</p>
-                {onBack && (
-                    <button
-                        onClick={onBack}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                    >
-                        Go Back
-                    </button>
-                )}
-            </div>
-        );
-    }
-
     const { details, receiver_id, status: initialStatus, createdAt, _id } = request;
     const releasePin = selectedReq?.security?.release_pin;
     const hasReleasePin = Boolean(releasePin && releasePin !== "1234");
@@ -174,6 +158,22 @@ export default function RequesterRequest({ request, onBack }) {
                 return "bg-gray-100 text-gray-800";
         }
     };
+
+        if (!request) {
+        return (
+            <div className="flex flex-col items-center justify-center p-6 text-center">
+                <p className="text-gray-500 mb-4">No request details available.</p>
+                {onBack && (
+                    <button
+                        onClick={onBack}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                    >
+                        Go Back
+                    </button>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className="w-full max-w-md mx-auto space-y-5 p-4 bg-white rounded-2xl shadow-sm border border-gray-100">

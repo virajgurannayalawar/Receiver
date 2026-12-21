@@ -11,17 +11,7 @@
 
 
 
-import { useEffect, useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import Navbar from "../navbar/receivernavbar";
-import Footer from "../footerNavigator/receiverFooter";
-
-
-
-
 export default function History() {
-
-  const dispatch = useDispatch();
 
    
 

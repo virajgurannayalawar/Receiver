@@ -15,7 +15,7 @@ export const useUserLocation = (initialPos = [12.909477, 77.566833]) => {
       setIsSecureOrigin(false);
       setErrorMsg("Geolocation requires HTTPS or http://localhost:5174");
       return;
-    }
+    } 
 
     if (!navigator.geolocation) {
       setErrorMsg("Geolocation is not supported by your browser.");

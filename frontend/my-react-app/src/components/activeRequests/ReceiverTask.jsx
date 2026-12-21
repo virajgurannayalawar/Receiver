@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import MapComponent from "./map.jsx";
 import ParcelDetails from "./parcelDetails.jsx";
 import PickedDetails from "./pickedDetails.jsx";

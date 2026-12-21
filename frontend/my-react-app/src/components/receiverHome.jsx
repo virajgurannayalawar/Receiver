@@ -1,13 +1,6 @@
-import { useEffect, useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 
 // Redux Actions
-import { setIsAuthenticated, setUserData } from "../redux/authentication.js";
-import { ban } from "../redux/banCheck.js";
-import { suspect } from "../redux/checkSuspect.js";
-import { setRole } from "../redux/role.js";
-import { setReceiverAccepted } from "../redux/receiverAccepted.js";
-import { setRequesterRequested } from "../redux/requesterRequested.js";
 
 import Navbar from "./navbar/receivernavbar.jsx";
 import Footer from "./footerNavigator/receiverFooter.jsx"
@@ -20,7 +13,6 @@ import Profile from "./profile/profile.jsx";
 export default function ReceiverHome() {
   const tab = useSelector(state => state.receiverTab.value)
   const receiverAccepted = useSelector(state => state.receiverAccepted.value)
-  const dispatch = useDispatch();
    
   
   return (

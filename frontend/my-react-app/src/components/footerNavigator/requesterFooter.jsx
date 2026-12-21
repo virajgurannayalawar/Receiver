@@ -1,8 +1,6 @@
 //
 
-import { useEffect, useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import useSocket from "../../hooks/useSocket.js";
+import { useDispatch } from "react-redux";
 
 //actions
 import { setRequesterTab } from "../../redux/requesterTab.js";

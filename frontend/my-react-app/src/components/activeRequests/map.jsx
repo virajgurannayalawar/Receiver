@@ -1,9 +1,6 @@
 // DSI Campus Interactive Map Component
-import React, { useEffect, useState, useRef } from "react";
-import { MapContainer,TileLayer, Marker, Popup, Polyline, Circle, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Circle } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import {} from
-import L from "leaflet";
 
 //custom hook
 import { useOSRMRoute } from "../../hooks/useOSRMRoute";

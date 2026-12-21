@@ -288,13 +288,6 @@ export default function ReqPickup() {
     const location = useSelector(state => state.location.value);
 
     const { savePickupRequest } = useRequesterApi();
-
-    useEffect(() => {
-        if (currentStep === 'SUCCESS') {
-            savePickupReq();
-        }
-    }, [currentStep, savePickupRequest]);
-
     const savePickupReq = async () => {
         await savePickupRequest({
             token: authentication.token,
@@ -317,6 +310,13 @@ export default function ReqPickup() {
             role: "client"
         });
     };
+    useEffect(() => {
+        if (currentStep === 'SUCCESS') {
+            savePickupReq();
+        }
+    }, [currentStep, savePickupRequest]);
+
+   
     return (<div >
         {currentStep === 'FORM' && (<Form onNext={() => setCurrentStep('SUCCESS')} setFormData={setFormData} formData={formData} />)}
 

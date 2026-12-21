@@ -4,10 +4,7 @@ import { useRef } from "react";
 import * as faceapi from "@vladmandic/face-api";
 import { auth } from "../../config/fireBase";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
-import { useSelector, useDispatch } from 'react-redux'
-import { ban, unBan } from "../../redux/banCheck.js"
-import { suspect, unSuspect } from "../../redux/checkSuspect.js"
-import { setIsAuthenticated } from "../../redux/authentication.js";
+import { useSelector } from 'react-redux'
 
 import { useAuth } from "../../api/useAuth.js";
 

@@ -1,4 +1,3 @@
-import React from "react";
 
 export default function ProofImgPopup({ imageUrl, isOpen, onClose, title = "Pickup Proof Image" }) {
   if (!isOpen) return null;

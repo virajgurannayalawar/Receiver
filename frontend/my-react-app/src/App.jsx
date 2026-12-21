@@ -1,4 +1,3 @@
-import React, { use } from "react";
 import { useEffect } from "react";
 import { useState } from "react";
 import Authenticate from "./components/authentication/authenticate.jsx";

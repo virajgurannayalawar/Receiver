@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
 
 export default function LiveReq({pickup}) {

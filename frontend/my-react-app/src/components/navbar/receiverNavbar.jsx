@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
 import { setReceiverAccepted } from "../../redux/receiverAccepted.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
 import { ban } from "../../redux/banCheck.js";
