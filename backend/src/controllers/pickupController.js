@@ -4,7 +4,6 @@ import { generateReleasePin } from "../utils/releasePin.js";
 import { mongoose } from "mongoose";
 import axios from "axios";
 import { signRequest } from "../utils/hmac.js";
-import mongoose from "mongoose";
  
 export const pickup = async (req, res) => {
     try {
@@ -66,9 +65,6 @@ io.emit("newPickup", newPickup);
         });
     }
 };
-
-
-
 // Get all active (pending) pickups
 export const activePickups = async (req, res) => {
   try {
@@ -116,23 +112,7 @@ export const fetchPickupRequests = async (req, res) => {
 
 // Assign receiver to pickup request and set status to ACCEPTED
 export const assignReceiver = async (req, res) => {
-  try {
-    const {  pickupId } = req.body;
-    const id = String(pickupId);
  
-    if (!id) {
-      return res.status(400).json({
-        success: false,
-        message: "Pickup ID is required",
-      });
-    }
-    const valid= mongoose.isValidObjectId(id);
-    if(!valid){
-      return res.status(400).json({
-        success: false,
-        message: "Invalid Pickup ID ",
-      });
-    }
     const pickupReq = await PickUp.findOneAndUpdate({
       _id:id,
       status:"REQUESTED"
@@ -149,26 +129,28 @@ export const assignReceiver = async (req, res) => {
   );
 
     if (!pickupReq) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: "Pickup request not found",
+        message: "Receiver already exist for this Pickup request ",
       });
     }
- 
-    // await pickupReq.populate("receiver_id", "name email phone");
-    // await pickupReq.populate("requester_id", "name email phone");
-    // or
-  //  await pickupReq
-  // .populate("receiver_id", "name email phone")
-  // .populate("requester_id", "name email phone");
-//   or 
-//   await pickupReq.populate([
-//   { path: "receiver_id", select: "name email phone" },
-//   { path: "requester_id", select: "name email phone" },
-// ]);
 
-// or
+ {/*
+    await pickupReq.populate("receiver_id", "name email phone");
+    await pickupReq.populate("requester_id", "name email phone");
+    or
+   await pickupReq
+  .populate("receiver_id", "name email phone")
+  .populate("requester_id", "name email phone");
+  or 
+  await pickupReq.populate([
+  { path: "receiver_id", select: "name email phone" },
+  { path: "requester_id", select: "name email phone" },
+]);
 
+or 
+ */
+ }
 await pickupReq.populate("receiver_id requester_id", "name email phone");
 
     // The requester and receiver active tabs share this order room.
@@ -430,47 +412,51 @@ export const handleTransactionUpdate = async (req, res) => {
 // Handle /picked request: update status to PICKED_UP and notify requester/room via socket
 export const confirmPicked = async (req, res) => {
   try {
-    const { pickupId, taskId, pickupProofUrl } = req.body;
-    const id = pickupId || taskId;
 
-    if (!id) {
-      return res.status(400).json({
-        success: false,
-        message: "Pickup ID (pickupId or taskId) is required",
-      });
-    }
-
-    const pickupReq = await PickUp.findById(id);
-    if (!pickupReq) {
+    const { pickup  } = req ;
+    const {  pickupProofUrl } = req.body;
+ 
+    
+    const PickupProofUrl=String(pickupProofUrl);
+    if(!pickupProofUrl){
       return res.status(404).json({
+        success:false,
+        message:"PickupProofUrl required"
+      })
+    }
+    
+    // Update status and proof image URL atomically
+ 
+ const newPickup=await PickUp.findOneAndUpdate(
+      {
+        _id=pickup._id,
+        status:"ACCEPTED"
+      },{
+        $set:{
+          status:"PICKED_UP",
+         "details.pickupProofUrl" : PickupProofUrl,
+        }
+      },{
+        returnDocument:"after"
+      }
+    )
+    if(!newPickup){
+       return res.status(409).json({
         success: false,
-        message: "Pickup request not found",
+        message: "current status is unfit for confirming pickup",
       });
     }
+    await newPickup.populate("requester_id receiver_id", "name email phone");
 
-    // Update status and proof image URL
-    pickupReq.status = "PICKED_UP";
-    if (pickupProofUrl) {
-      if (!pickupReq.details) {
-        pickupReq.details = {};
-      }
-      pickupReq.details.pickupProofUrl = pickupProofUrl;
-    }
-
-    await pickupReq.save();
-    await pickupReq.populate("requester_id", "name email phone");
-    await pickupReq.populate("receiver_id", "name email phone");
-
-    // The active-list room is the single real-time update path for this pickup.
     const io = req.app.get("io");
     if (io) {
-      io.to(`order_${pickupReq._id}`).emit("pickupUpdated", pickupReq);
+      io.to(`order_${newPickup._id}`).emit("pickupUpdated", newPickup);
     }
 
     return res.status(200).json({
       success: true,
       message: "Pickup status updated to PICKED_UP successfully",
-      data: pickupReq,
+      data: newPickup,
     });
   } catch (error) {
     console.error("Error in confirmPicked:", error);
@@ -484,57 +470,44 @@ export const confirmPicked = async (req, res) => {
 
 export const confirmArrival = async (req, res) => {
   try {
-    const { pickupId, taskId } = req.body;
-    const id = pickupId || taskId;
-
-    if (!id) {
-      return res.status(400).json({
-        success: false,
-        message: "Pickup ID (pickupId or taskId) is required",
-      });
-    }
-
-    const pickupReq = await PickUp.findById(id);
-    if (!pickupReq) {
-      return res.status(404).json({
-        success: false,
-        message: "Pickup request not found",
-      });
-    }
-
-    const receiverId = req.user.id || req.user._id;
-    if (String(pickupReq.receiver_id) !== String(receiverId)) {
-      return res.status(403).json({
-        success: false,
-        message: "Only the assigned receiver can confirm arrival",
-      });
-    }
-
-    if (pickupReq.status !== "PICKED_UP") {
+    const { pickup } = req;
+  
+    if (pickup.status !== "PICKED_UP") {
       return res.status(409).json({
         success: false,
         message: "Pickup must be confirmed before arrival can be confirmed",
       });
     }
-
-    pickupReq.status = "ARRIVED";
-    if (!pickupReq.timestamps) {
-      pickupReq.timestamps = {};
+    const newPickup=await PickUp.findOneAndUpdate(
+      {
+        _id=pickup._id,
+        status:"PAID"
+      },{
+        $set:{
+          status:"DELIVERED"
+        }
+      },{
+        returnDocument:"after"
+      }
+    )
+    if(!newPickup){
+       return res.status(409).json({
+        success: false,
+        message: "current status is unfit for confirming arrival",
+      });
     }
-    pickupReq.timestamps.arrived_at = new Date();
-    await pickupReq.save();
-    await pickupReq.populate("requester_id", "name email phone");
-    await pickupReq.populate("receiver_id", "name email phone");
+    await newPickup.populate("requester_id receiver_id", "name email phone");
 
     const io = req.app.get("io");
     if (io) {
-      io.to(`order_${pickupReq._id}`).emit("pickupUpdated", pickupReq);
+      io.to(`order_${newPickup._id}`).emit("pickupUpdated", newPickup);
     }
+
 
     return res.status(200).json({
       success: true,
       message: "Pickup arrival confirmed successfully",
-      data: pickupReq,
+      data: newPickup,
     });
   } catch (error) {
     console.error("Error in confirmArrival:", error);
@@ -548,64 +521,59 @@ export const confirmArrival = async (req, res) => {
 
 export const confirmDelivery = async (req, res) => {
   try {
-    const { pickupId, taskId, releasePin } = req.body;
-    const id = pickupId || taskId;
+    const { pickup  } = req;
+    const {  releasePin } = req.body;
+    const ReleasePin=Number(releasePin)
 
-    if (!id || !releasePin) {
+    if (!ReleasePin) {
       return res.status(400).json({
         success: false,
-        message: "Pickup ID and release PIN are required",
+        message: "release PIN is required",
       });
     }
-
-    const pickupReq = await PickUp.findById(id);
-    if (!pickupReq) {
-      return res.status(404).json({
-        success: false,
-        message: "Pickup request not found",
-      });
-    }
-
-    const receiverId = req.user.id || req.user._id;
-    if (String(pickupReq.receiver_id) !== String(receiverId)) {
-      return res.status(403).json({
-        success: false,
-        message: "Only the assigned receiver can confirm delivery",
-      });
-    }
-
-    if (pickupReq.payment?.status !== "SUCCESS") {
+  
+    if (pickup.payment?.status !== "SUCCESS") {
       return res.status(409).json({
         success: false,
         message: "Payment must be completed before delivery can be confirmed",
       });
     }
 
-    if (!pickupReq.security?.release_pin || String(pickupReq.security.release_pin) !== String(releasePin)) {
+    if (!pickup.security?.release_pin || String(pickup.security.release_pin) !== String(releasePin)) {
       return res.status(403).json({
         success: false,
         message: "Invalid release PIN",
       });
     }
-
-    pickupReq.status = "DELIVERED";
-    if (!pickupReq.timestamps) {
-      pickupReq.timestamps = {};
+    const newPickup=await PickUp.findOneAndUpdate(
+      {
+        _id=pickup._id,
+        status:"PAID"
+      },{
+        $set:{
+          status:"DELIVERED"
+        }
+      },{
+        returnDocument:"after"
+      }
+    )
+    if(!newPickup){
+       return res.status(409).json({
+        success: false,
+        message: "current status is unfit for confirming delivery",
+      });
     }
-    pickupReq.timestamps.completed_at = new Date();
-    await pickupReq.save();
-    await pickupReq.populate("requester_id", "name email phone");
-    await pickupReq.populate("receiver_id", "name email phone");
+    await newPickup.populate("requester_id receiver_id", "name email phone");
 
     const io = req.app.get("io");
     if (io) {
-      io.to(`order_${pickupReq._id}`).emit("pickupUpdated", pickupReq);
+      io.to(`order_${newPickup._id}`).emit("pickupUpdated", newPickup);
     }
 
     return res.status(200).json({
       success: true,
       message: "Delivery confirmed successfully",
-      data: pickupReq,
+      data: newPickup,
     });
   } catch (error) {
     console.error("Error in confirmDelivery:", error);
@@ -617,46 +585,7 @@ export const confirmDelivery = async (req, res) => {
   }
 };
 
-// Check whether pickup proof URL already exists for a pickup request
-export const checkPickupConfirmation = async (req, res) => {
-  try {
-    const { pickupId, taskId } = req.query;
-    const id = pickupId || taskId;
-
-    if (!id) {
-      return res.status(400).json({
-        success: false,
-        message: "Pickup ID (pickupId or taskId) is required",
-      });
-    }
-
-    const pickupReq = await PickUp.findById(id);
-    if (!pickupReq) {
-      return res.status(404).json({
-        success: false,
-        message: "Pickup request not found",
-      });
-    }
-
-    const proofUrl = pickupReq.details?.pickupProofUrl || pickupReq.pickupProofUrl || "";
-    const exists = Boolean(proofUrl && proofUrl.trim().length > 0);
-
-    return res.status(200).json({
-      success: true,
-      exists,
-      pickupProofUrl: proofUrl,
-      data: pickupReq,
-    });
-  } catch (error) {
-    console.error("Error in checkPickupConfirmation:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to check pickup confirmation",
-      error: error.message,
-    });
-  }
-};
-
+ 
 
 
 
