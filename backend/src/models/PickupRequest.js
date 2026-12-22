@@ -59,6 +59,17 @@ const PickUp = new mongoose.Schema({
       required: [true, 'room name is required'],
       trim: true
     },
+    blockLocation:{
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point'
+      },
+      coordinates: {
+        type: [Number],
+        required: true
+      }
+    },
     currentLocation: {
       type: {
         type: String,

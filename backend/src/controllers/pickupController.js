@@ -4,6 +4,7 @@ import { generateReleasePin } from "../utils/releasePin.js";
 import { mongoose } from "mongoose";
 import axios from "axios";
 import { signRequest } from "../utils/hmac.js";
+import { CAMPUS_LANDMARKS } from "../constants/campusLandmarks.js";
  
 export const pickup = async (req, res) => {
     try {
@@ -22,12 +23,17 @@ export const pickup = async (req, res) => {
  
         const user =req.user
 
-        // 4. Validate Input Data
         if (!vendor || !delivery_partner || !item_name || !block || !floor || !room || !screenshot_url) {
             return res.status(400).json({ message: "All fields including screenshot are required" });
         }
 
-        // 5. Create Pickup Request Record in MongoDB
+        const Block=CAMPUS_LANDMARKS.find((obj)=>{
+          return obj.block===block
+        })
+        if (!Block) {
+          return res.status(400).json({ error: "Invalid block name" });
+        }
+        const blockLocation=Block.blockLocation;
         const newPickup = await PickUp.create({
   requester_id: user.id,
   details: {
@@ -39,7 +45,7 @@ export const pickup = async (req, res) => {
     block,
     floor,
     room,
-
+    blockLocation,
     currentLocation: {
       type: 'Point',
       coordinates: currentLocation?.coordinates || [0, 0]
