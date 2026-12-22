@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 export default function VisualTracker({
   currentStatus = "REQUESTED",
   timestamps = {},
+  payment = {},
   isEmbedded = false,
   onPickedClick,
   onPaidClick,
@@ -160,39 +161,48 @@ export default function VisualTracker({
       id: "REQUESTED",
       label: "Requested",
       icon: "/assets/requested.png",
-      defaultTime: "10:15 AM",
     },
     {
       id: "ACCEPTED",
       label: "Accepted",
       icon: "/assets/accepted.png",
-      defaultTime: "10:18 AM",
     },
     {
       id: "PICKED",
       label: "Picked",
       icon: "/assets/picked.png",
-      defaultTime: "10:25 AM",
     },
     {
       id: "ARRIVED",
       label: "Arrived",
       icon: "/assets/arrived.png",
-      defaultTime: "10:35 AM",
     },
     {
       id: "PAID",
       label: "Paid",
       icon: "/assets/paid.png",
-      defaultTime: "10:40 AM",
     },
     {
       id: "DELIVERED",
       label: "Delivered",
       icon: "/assets/delivered.png",
-      defaultTime: "10:45 AM",
     },
   ];
+
+  const milestoneTimes = {
+    REQUESTED: timestamps.created_at,
+    ACCEPTED: timestamps.assigned_at,
+    PICKED: timestamps.picked_at,
+    ARRIVED: timestamps.arrived_at,
+    PAID: payment.paidAt,
+    DELIVERED: timestamps.delivered_at,
+  };
+
+  const formatTime = (value) => {
+    if (!value) return "Time unavailable";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Time unavailable" : date.toLocaleString();
+  };
 
   const formatStatus = (s) => {
     if (!s) return "REQUESTED";
@@ -227,7 +237,7 @@ export default function VisualTracker({
         {steps.map((step, index) => {
           const isCompleted = index <= activeIndex;
           const isCurrent = index === activeIndex;
-          const stepTime = timestamps[step.id] || step.defaultTime;
+          const stepTime = formatTime(milestoneTimes[step.id]);
           const isTooltipActive = activeTooltipId === step.id;
 
           return (

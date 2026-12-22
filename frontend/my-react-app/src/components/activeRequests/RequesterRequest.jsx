@@ -7,7 +7,7 @@ import { useSelector } from "react-redux";
 
 export default function RequesterRequest({ request, onBack }) {
     const selectedReq = useSelector((state) => state.selectedPickup.selectedReq);
-    const { details, receiver_id, status: initialStatus, createdAt, _id } = request;
+    const { details, receiver_id, status: initialStatus, createdAt, timestamps, payment, _id } = request;
     const releasePin = selectedReq?.security?.release_pin;
     const hasReleasePin = Boolean(releasePin && releasePin !== "1234");
 
@@ -21,7 +21,11 @@ export default function RequesterRequest({ request, onBack }) {
     const currentPayment =
         String(selectedReq?._id) === String(_id)
             ? selectedReq?.payment
-            : request.payment;
+            : payment;
+    const currentTimestamps =
+        String(selectedReq?._id) === String(_id)
+            ? selectedReq?.timestamps
+            : timestamps;
 
     const isPaymentComplete = (payment) => {
         const paymentStatus = String(payment?.status || "").toUpperCase();
@@ -249,11 +253,11 @@ export default function RequesterRequest({ request, onBack }) {
                     <span className="text-sm font-semibold text-amber-700 mt-1 block">
                         {details?.item_weight ? `${details.item_weight} kg` : "N/A"}
                     </span>
-                </div>
+                </div> 
 
                 <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
                     <span className="text-[11px] text-gray-400 font-semibold uppercase tracking-wider block">
-                        Est. Arrival Time
+                        Est. Arrival Time 
                     </span>
                     <span className="text-sm font-semibold text-emerald-700 mt-1 block">
                         {details?.arrival_time ? `${details.arrival_time} mins` : "N/A"}
@@ -384,6 +388,8 @@ export default function RequesterRequest({ request, onBack }) {
             {/* Visual Tracker (Floating at bottom right viewport) */}
             <VisualTracker
                 currentStatus={currentStatus}
+                timestamps={currentTimestamps || {}}
+                payment={currentPayment || {}}
                 onPickedClick={handlePickedMilestoneClick}
                 onPaidClick={handlePaidMilestoneClick}
             />
