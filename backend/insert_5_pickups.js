@@ -15,7 +15,7 @@ const PickUpSchema = new mongoose.Schema({
   receiver_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   status: {
     type: String,
-    enum: ["REQUESTED", 'ACCEPTED', 'PICKED_UP', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED'],
+    enum: ["REQUESTED", 'ACCEPTED', 'PICKED', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED'],
     default: 'REQUESTED',
     uppercase: true,
     trim: true

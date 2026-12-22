@@ -181,7 +181,7 @@ export const fetchActiveTask = async (req, res) => {
 
     const activeTasks = await PickUp.find({
       receiver_id: receiverId,
-      status: { $in: ["ACCEPTED", "PICKED_UP", "PICKED", "ARRIVED"] },
+      status: { $in: ["ACCEPTED", "PICKED", "PICKED", "ARRIVED"] },
     })
       .populate("requester_id", "name email phone")
       .sort({ updatedAt: -1 });
@@ -208,7 +208,7 @@ export const fetchActiveReq = async (req, res) => {
 
     const activeReqs = await PickUp.find({
       $or: [{ requester_id: requesterId }, { client_id: requesterId }],
-      status: { $in: ["REQUESTED", "ACCEPTED", "PICKED_UP", "PICKED", "ARRIVED", "PAID"] }
+      status: { $in: ["REQUESTED", "ACCEPTED", "PICKED", "PICKED", "ARRIVED", "PAID"] }
     })
       .populate("receiver_id", "name email phone")
       .sort({ updatedAt: -1 });
@@ -393,7 +393,7 @@ export const handleTransactionUpdate = async (req, res) => {
   }
 };
 
-// Handle /picked request: update status to PICKED_UP and notify requester/room via socket
+// Handle /picked request: update status to PICKED and notify requester/room via socket
 export const confirmPicked = async (req, res) => {
   try {
 
@@ -417,7 +417,7 @@ export const confirmPicked = async (req, res) => {
         status:"ACCEPTED"
       },{
         $set:{
-          status:"PICKED_UP",
+          status:"PICKED",
          "details.pickupProofUrl" : PickupProofUrl,
         }
       },{
@@ -439,7 +439,7 @@ export const confirmPicked = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Pickup status updated to PICKED_UP successfully",
+      message: "Pickup status updated to PICKED successfully",
       data: newPickup,
     });
   } catch (error) {
@@ -456,7 +456,7 @@ export const confirmArrival = async (req, res) => {
   try {
     const { pickup } = req;
   
-    if (pickup.status !== "PICKED_UP") {
+    if (pickup.status !== "PICKED") {
       return res.status(409).json({
         success: false,
         message: "Pickup must be confirmed before arrival can be confirmed",

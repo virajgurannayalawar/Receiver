@@ -124,7 +124,7 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
   const selectedProofUrl = currentTask.details?.pickupProofUrl || currentTask.pickupProofUrl || "";
   const proofUrl = selectedProofUrl || uploadedProofUrl;
   const isConfirmed =
-    ["PICKED_UP", "ARRIVED", "DELIVERED", "COMPLETED", "PAID"].includes(
+    ["PICKED", "ARRIVED", "DELIVERED", "COMPLETED", "PAID"].includes(
       (currentTask.status || "").toUpperCase()
     ) || Boolean(selectedProofUrl);
 

@@ -13,7 +13,7 @@ const PickUp = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["REQUESTED", 'ACCEPTED', 'PICKED_UP', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED', 'PAID'],
+    enum: ["REQUESTED", 'ACCEPTED', 'PICKED', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED', 'PAID'],
     default: 'REQUESTED',
     uppercase: true,
     trim: true

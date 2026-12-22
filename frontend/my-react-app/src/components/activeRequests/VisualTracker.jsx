@@ -146,7 +146,7 @@ export default function VisualTracker({
   const handleMilestoneTap = (stepId, e) => {
     e.stopPropagation();
     setActiveTooltipId((prev) => (prev === stepId ? null : stepId));
-    if (stepId === "PICKED_UP" && onPickedClick) {
+    if (stepId === "PICKED" && onPickedClick) {
       onPickedClick();
     }
     if (stepId === "PAID" && onPaidClick) {
@@ -169,7 +169,7 @@ export default function VisualTracker({
       defaultTime: "10:18 AM",
     },
     {
-      id: "PICKED_UP",
+      id: "PICKED",
       label: "Picked",
       icon: "/assets/picked.png",
       defaultTime: "10:25 AM",
@@ -199,10 +199,10 @@ export default function VisualTracker({
     const u = s.toUpperCase();
     if (u === "REQUESTED") return "REQUESTED";
     if (u === "COMPLETED") return "DELIVERED";
-    if (u === "PICKED") return "PICKED_UP";
+    if (u === "PICKED") return "PICKED";
     return u;
   };
-  const statusOrder = ["REQUESTED", "ACCEPTED", "PICKED_UP", "ARRIVED", "PAID", "DELIVERED"];
+  const statusOrder = ["REQUESTED", "ACCEPTED", "PICKED", "ARRIVED", "PAID", "DELIVERED"];
   const currentStepIndex = statusOrder.indexOf(formatStatus(currentStatus));
   const activeIndex = currentStepIndex !== -1 ? currentStepIndex : 0;
 

@@ -75,7 +75,7 @@ export default function RequesterRequest({ request, onBack }) {
                 return; // Event is for a different order
             }
 
-            const updatedStatus = data?.status || data?.pickupReq?.status || data?.data?.status || "PICKED_UP";
+            const updatedStatus = data?.status || data?.pickupReq?.status || data?.data?.status || "PICKED";
             const normalizedStatus = updatedStatus.toUpperCase();
             const payment =
                 data?.payment ||
@@ -97,7 +97,7 @@ export default function RequesterRequest({ request, onBack }) {
             if (normalizedStatus === "PAID" && isPaymentComplete(payment)) {
                 setShowProofPopup(false);
                 setShowTransactionPopup(true);
-            } else if (["PICKED_UP", "PICKED"].includes(normalizedStatus)) {
+            } else if (["PICKED", "PICKED"].includes(normalizedStatus)) {
                 setShowTransactionPopup(false);
                 setShowProofPopup(true);
             }
@@ -124,7 +124,7 @@ export default function RequesterRequest({ request, onBack }) {
     // Handle click on Picked milestone in VisualTracker
     const handlePickedMilestoneClick = () => {
         const isPicked =
-            ["PICKED_UP", "ARRIVED", "DELIVERED", "COMPLETED", "PICKED"].includes(
+            ["PICKED", "ARRIVED", "DELIVERED", "COMPLETED", "PICKED"].includes(
                 (currentStatus || "").toUpperCase()
             ) || Boolean(proofImgUrl);
 
@@ -145,7 +145,7 @@ export default function RequesterRequest({ request, onBack }) {
         switch (statusStr?.toUpperCase()) {
             case "ACCEPTED":
                 return "bg-emerald-100 text-emerald-800";
-            case "PICKED_UP":
+            case "PICKED":
             case "PICKED":
                 return "bg-purple-100 text-purple-800";
             case "REQUESTED":
