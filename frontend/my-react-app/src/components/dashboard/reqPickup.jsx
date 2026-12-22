@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useSelector } from 'react-redux';
 import { useRequesterApi } from "../../api/useRequesterApi.js";
+import { BLOCKS } from "../../constants/blocks.js";
 
 const getBrandIcon = (name) => {
 
@@ -101,6 +102,9 @@ function Form({ onNext, formData, setFormData }) {
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState(formData.vendor || '');
     const dropdownRef = useRef(null);
+    const [isBlockOpen, setIsBlockOpen] = useState(false);
+    const [blockSearchTerm, setBlockSearchTerm] = useState(formData.block || '');
+    const blockDropdownRef = useRef(null);
 
     const rawList = "Amazon,Uber Eats,DoorDash,Zomato,Swiggy,Flipkart,Instacart,Deliveroo,Grubhub,Just Eat,JioMart,Gopuff,Blinkit,BigBasket,Zepto,Swiggy Instamart,Tata Neu,Lalamove,Rapido,Porter,Dunzo,Borzo,BBnow,Ola Dash";
     const items = rawList.split(',');
@@ -114,12 +118,26 @@ function Form({ onNext, formData, setFormData }) {
         setSearchTerm(formData.vendor || '');
     }, [formData.vendor]);
 
+    useEffect(() => {
+        if (formData.block) {
+            setBlockSearchTerm(
+                formData.block
+                    .split('_')
+                    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ')
+            );
+        }
+    }, [formData.block]);
+
 
     // Handle clicking completely outside the dropdown menu
     useEffect(() => {
         function handleClickOutside(event) {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
                 setIsOpen(false);
+            }
+            if (blockDropdownRef.current && !blockDropdownRef.current.contains(event.target)) {
+                setIsBlockOpen(false);
             }
         }
         document.addEventListener("mousedown", handleClickOutside);
@@ -139,11 +157,31 @@ function Form({ onNext, formData, setFormData }) {
         setFormData((previous) => ({ ...previous, vendor: value }));
     };
 
+    const formatBlockName = (block) =>
+        block
+            .split('_')
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+
+    const filteredBlocks = BLOCKS.filter((block) =>
+        formatBlockName(block).toLowerCase().includes(blockSearchTerm.toLowerCase())
+    );
+
+    const handleBlockSelect = (block) => {
+        setBlockSearchTerm(formatBlockName(block));
+        setIsBlockOpen(false);
+        setFormData((previous) => ({ ...previous, block }));
+    };
+
 
 
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (!BLOCKS.includes(formData.block)) {
+            setIsBlockOpen(true);
+            return;
+        }
         onNext();
     };
 
@@ -227,15 +265,42 @@ function Form({ onNext, formData, setFormData }) {
                     placeholder="arrival time of package "
                     className="bg-white text-2xl font-medium p-2 border"
                 />
-                <input
-                    type="text"
-                    name="block"
-                    required
-                    value={formData.block}
-                    onChange={handleInputChange}
-                    placeholder="block or hostel name"
-                    className="bg-white text-2xl font-medium p-2 border"
-                />
+                <div ref={blockDropdownRef} className="relative w-full">
+                    <input
+                        type="text"
+                        name="block"
+                        required
+                        value={blockSearchTerm}
+                        onFocus={() => setIsBlockOpen(true)}
+                        onChange={(e) => {
+                            setBlockSearchTerm(e.target.value);
+                            setIsBlockOpen(true);
+                            setFormData((previous) => ({ ...previous, block: "" }));
+                        }}
+                        placeholder="search block or hostel"
+                        className="bg-white text-2xl font-medium p-2 border w-full focus:outline-none"
+                    />
+
+                    {isBlockOpen && (
+                        <ul className="absolute z-50 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-300 shadow-lg rounded">
+                            {filteredBlocks.map((block) => (
+                                <li
+                                    key={block}
+                                    onMouseDown={() => handleBlockSelect(block)}
+                                    className="px-4 py-3 text-xl hover:bg-gray-100 cursor-pointer transition-colors"
+                                >
+                                    <span className="font-medium text-gray-800">{formatBlockName(block)}</span>
+                                </li>
+                            ))}
+
+                            {filteredBlocks.length === 0 && (
+                                <li className="px-4 py-3 text-xl text-gray-400 text-center">
+                                    No matching block
+                                </li>
+                            )}
+                        </ul>
+                    )}
+                </div>
                 <input
                     type="text"
                     name="floor"
