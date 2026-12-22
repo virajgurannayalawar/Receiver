@@ -111,10 +111,19 @@ const PickUp = new mongoose.Schema({
     }
   },
   timestamps: {
+    created_at: {
+      type: Date
+    },
+    assigned_at: {
+      type: Date
+    },
+    picked_at: {
+      type: Date
+    },
     arrived_at: {
       type: Date
     },
-    completed_at: {
+    delivered_at: {
       type: Date
     }
   }

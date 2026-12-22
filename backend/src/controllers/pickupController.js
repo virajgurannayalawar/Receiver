@@ -46,7 +46,10 @@ export const pickup = async (req, res) => {
     },
     screenshot_url
   },
-  status: "REQUESTED"
+  status: "REQUESTED",
+  timestamps: {
+    created_at: new Date()
+  }
 });
 
 const io=req.app.get("io");
@@ -112,7 +115,23 @@ export const fetchPickupRequests = async (req, res) => {
 
 // Assign receiver to pickup request and set status to ACCEPTED
 export const assignReceiver = async (req, res) => {
+  try{ 
+  const {  pickupId } = req.body;
+    const id = String(pickupId);
  
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: "Pickup ID is required",
+      });
+    }
+     const validId= mongoose.isValidObjectId(id);
+            if(!validId){
+              return res.status(400).json({
+                success: false,
+                message: "Invalid Pickup ID ",
+              });
+            }
     const pickupReq = await PickUp.findOneAndUpdate({
       _id:id,
       status:"REQUESTED"
@@ -121,6 +140,7 @@ export const assignReceiver = async (req, res) => {
       $set:{
         status:"ACCEPTED",
         receiver_id : req.user.id,
+        "timestamps.assigned_at": new Date()
       }
     }
     ,{
@@ -231,7 +251,7 @@ export const fetchActiveReq = async (req, res) => {
 // Receive payment and generate QR code payload from Payment Gateway
 export const createQr = async (req, res) => {
   try {
-    pickupId  = req.pickup._id;
+    const pickupId  = String(req.pickup._id);
     const amount = Number(process.env.AMOUNT);
  
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -276,7 +296,8 @@ export const createQr = async (req, res) => {
       data: response.data,
     });
   } catch (error) {
-    console.error("Error in receiving Payment:", error.message);
+    
+    console.error("Error in receiving Payment:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error while connecting to payment gateway",
@@ -285,7 +306,7 @@ export const createQr = async (req, res) => {
   }
 };
 
-// Handle payment webhook from Payment Gateway server
+// Handle payment webhook from Payment Gateway server 
 export const handleTransactionUpdate = async (req, res) => { 
   try {
     const { transactionId, amount ,status} = req.body;
@@ -413,12 +434,13 @@ export const confirmPicked = async (req, res) => {
  
  const newPickup=await PickUp.findOneAndUpdate(
       {
-        _id=pickup._id,
+        _id:pickup._id,
         status:"ACCEPTED"
       },{
         $set:{
           status:"PICKED",
          "details.pickupProofUrl" : PickupProofUrl,
+         "timestamps.picked_at": new Date()
         }
       },{
         returnDocument:"after"
@@ -455,20 +477,14 @@ export const confirmPicked = async (req, res) => {
 export const confirmArrival = async (req, res) => {
   try {
     const { pickup } = req;
-  
-    if (pickup.status !== "PICKED") {
-      return res.status(409).json({
-        success: false,
-        message: "Pickup must be confirmed before arrival can be confirmed",
-      });
-    }
     const newPickup=await PickUp.findOneAndUpdate(
       {
-        _id=pickup._id,
-        status:"PAID"
+        _id:pickup._id,
+        status:"PICKED"
       },{
         $set:{
-          status:"DELIVERED"
+          status:"DELIVERED",
+          "timestamps.arrived_at": new Date()
         }
       },{
         returnDocument:"after"
@@ -531,11 +547,12 @@ export const confirmDelivery = async (req, res) => {
     }
     const newPickup=await PickUp.findOneAndUpdate(
       {
-        _id=pickup._id,
+        _id:pickup._id,
         status:"PAID"
       },{
         $set:{
-          status:"DELIVERED"
+          status:"DELIVERED",
+          "timestamps.delivered_at":new Date()
         }
       },{
         returnDocument:"after"
