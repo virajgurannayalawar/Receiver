@@ -7,7 +7,7 @@ import { setIsAuthenticated } from "../redux/authentication.js";
 import { setRequesterRequested } from "../redux/requesterRequested.js";
 import { setRequesterTab } from "../redux/requesterTab.js";
 import { setSelectedReq } from "../redux/selectedPickup.js";
-
+ 
 export const useRequesterApi = () => {
   const dispatch = useDispatch();
   const authentication = useSelector((state) => state.authentication.value);
@@ -111,7 +111,6 @@ export const useRequesterApi = () => {
   return {
     fetchActiveRequests,
     savePickupRequest,
-    savePrintRequest,
     getUploadSignature,
     uploadToCloudinary,
     uploadRequesterScreenshot,

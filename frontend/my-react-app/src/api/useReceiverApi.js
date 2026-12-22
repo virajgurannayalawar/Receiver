@@ -164,13 +164,7 @@ export const useReceiverApi = () => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/picked`,
-        { pickupId, pickupProofUrl },
-        {
-          withCredentials: true,
-          headers: {
-            Authorization: `Bearer ${authentication?.token}`,
-          },
-        }
+        { pickupId, pickupProofUrl } 
       );
 
       if (response.data?.data) {
@@ -186,6 +180,7 @@ export const useReceiverApi = () => {
 
       return response;
     } catch (error) {
+      console.log(error)
       const serverMessage = error.response?.data?.message;
       if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
         dispatch(ban());

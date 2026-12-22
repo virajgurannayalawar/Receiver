@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import dotenv from "dotenv";
 import ConnectDB from "../config/db.js";
 import User from "../models/User.js";
@@ -48,6 +47,9 @@ const seedPickupRequests = async () => {
       dummyRequests.push({
         requester_id: user._id,
         status: "REQUESTED",
+        timestamps: {
+          created_at: new Date()
+        },
         details: {
           vendor: vendors[i],
           delivery_partner: partners[i],
@@ -62,9 +64,16 @@ const seedPickupRequests = async () => {
             coordinates: [77.5946 + i * 0.001, 12.9716 + i * 0.001],
           },
           screenshot_url: imageUrl,
-          pickupProofUrl: imageUrl,
+          pickupProofUrl: "",
+        },
+        payment: {
+          status: "PENDING",
+          transactionId: "",
+          amount: 0
         },
         security: {
+          release_pin: "",
+          pin_attempts: 0
         }
       });
     }

@@ -9,7 +9,7 @@ export const verifyPickupId=(role)=>{
      try {
         const { pickupId } = req.body;
         const id = String(pickupId);
-     
+        console.log(id)
         if (!id) {
           return res.status(400).json({
             success: false,

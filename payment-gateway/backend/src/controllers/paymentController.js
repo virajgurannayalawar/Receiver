@@ -163,6 +163,7 @@ const processPayment = async (req, res) => {
           };
 
     if (merchantUrl) {
+      console.log(transaction.pickupId)
       try {
         console.log(`Sending webhook notification to Delivery App at: ${merchantUrl}`);
         await axios.post(

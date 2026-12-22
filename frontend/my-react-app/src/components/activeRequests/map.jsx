@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 
 //custom hook
 import { useOSRMRoute } from "../../hooks/useOSRMRoute";
-import { useRequesterDestination ,setDestination,setSelectedLandmark} from "../../hooks/useRequesterDestination";
+import { useRequesterDestination } from "../../hooks/useRequesterDestination";
 import { useUserLocation } from "../../hooks/useUserLocation";
 
 import { CAMPUS_LANDMARKS } from "../../constants/campusLandmarks";
@@ -20,7 +20,7 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
   
   const {
     destination,
-    targetRequesterPos
+    targetRequesterPos,setDestination,setSelectedLandmark
   }=useRequesterDestination({task,requesterLocation});
   
   const {userLocation,

@@ -361,7 +361,7 @@ export const handleTransactionUpdate = async (req, res) => {
       }
     }else{
       newPickupReq = await PickUp.findOneAndUpdate({
-        _id:String(pickupId),
+        _id:String(pickupReq._id),
         status:{$ne :"FAILED"}
       },
      {

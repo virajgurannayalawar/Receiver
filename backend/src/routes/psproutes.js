@@ -5,6 +5,6 @@ import { verifyPickupId } from "../middleware/verifyPickupId.js";
 
 const router=Router();
 
-router.post("/transactionUpdate",verifySignature,verifyPickupId,handleTransactionUpdate);
+router.post("/transactionUpdate",verifySignature,verifyPickupId("payment-gateway"),handleTransactionUpdate);
 
 export default router;
