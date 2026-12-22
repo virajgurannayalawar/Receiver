@@ -221,7 +221,7 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
 
   const confirmDelivery = () =>
     confirmDeliveryApi({
-      taskId: currentTask._id,
+      pickupId: currentTask._id,
       releasePin: enteredPin,
       currentTask,
       onConfirmDelivered,

@@ -13,7 +13,7 @@ export default function RequesterRequest({ request, onBack }) {
 
     const [showProofPopup, setShowProofPopup] = useState(false);
     const [showTransactionPopup, setShowTransactionPopup] = useState(false);
-    const [currentStatus, setCurrentStatus] = useState(initialStatus || "PENDING");
+    const [currentStatus, setCurrentStatus] = useState(initialStatus || "REQUESTED");
     const [proofImgUrl, setProofImgUrl] = useState(
         details?.pickupProofUrl || request?.pickupProofUrl || ""
     );
@@ -58,7 +58,7 @@ export default function RequesterRequest({ request, onBack }) {
 
         // Receiver just accepted — update status + receiver info
         const handlePickupAccepted = (data) => {
-            const eventOrderId = String(data?.orderId || data?._id || data?.pickupReq?._id || "");
+            const eventOrderId = String(data?.pickupId || data?._id || data?.pickupReq?._id || "");
             if (eventOrderId && eventOrderId !== orderIdStr) return;
 
             const updatedStatus = data?.status || data?.pickupReq?.status || "ACCEPTED";
@@ -70,7 +70,7 @@ export default function RequesterRequest({ request, onBack }) {
         const handlePickupDone = (data) => {
             console.log("WebSocket pickup event received in RequesterRequest:", data);
 
-            const eventOrderId = String(data?.orderId || data?._id || data?.pickupReq?._id || "");
+            const eventOrderId = String(data?.pickupId || data?._id || data?.pickupReq?._id || "");
             if (eventOrderId && eventOrderId !== orderIdStr) {
                 return; // Event is for a different order
             }
@@ -148,7 +148,6 @@ export default function RequesterRequest({ request, onBack }) {
             case "PICKED_UP":
             case "PICKED":
                 return "bg-purple-100 text-purple-800";
-            case "PENDING":
             case "REQUESTED":
                 return "bg-amber-100 text-amber-800";
             case "COMPLETED":
@@ -203,7 +202,7 @@ export default function RequesterRequest({ request, onBack }) {
                         currentStatus
                     )}`}
                 >
-                    {currentStatus || "PENDING"}
+                    {currentStatus || "REQUESTED"}
                 </span>
             </div>
 

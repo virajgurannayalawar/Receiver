@@ -1,0 +1,25 @@
+{
+  "autorun": false,
+  "terminals": [
+    {
+      "name": "Backend",
+      "cwd": "${workspaceFolder}/backend",
+      "command": "npm run dev"
+    },
+    {
+      "name": "Frontend (React)",
+      "cwd": "${workspaceFolder}/frontend/my-react-app",
+      "command": "npm run dev"
+    },
+    {
+      "name": "Payment Frontend",
+      "cwd": "${workspaceFolder}/payment-gateway/frontend",
+      "command": "npm run dev"
+    },
+    {
+      "name": "Payment Backend",
+      "cwd": "${workspaceFolder}/payment-gateway/backend",
+      "command": "npm run dev"
+    }
+  ]
+}

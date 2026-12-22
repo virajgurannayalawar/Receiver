@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import { updateSelectedPickup } from "../redux/selectedPickup.js";
 import { socket } from "./useSocket.js";
 
-const getOrderId = (pickup) => pickup?.orderId || pickup?._id;
+const getOrderId = (pickup) => pickup?.pickupId || pickup?._id;
 
 function replacePickup(previousPickups, updatedPickup) {
   const index = previousPickups.findIndex(
@@ -39,7 +39,7 @@ export default function useActivePickupRooms(pickups, setPickups) {
     socket.on("connect", joinRooms);
 
     return () => {
-      activeRoomIds.forEach((orderId) => socket.emit("leaveOrderRoom", orderId));
+      activeRoomIds.forEach((pickupId) => socket.emit("leaveOrderRoom", pickupId));
       socket.off("connect", joinRooms);
     };
   }, [roomKey]);

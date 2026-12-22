@@ -15,8 +15,8 @@ const PickUpSchema = new mongoose.Schema({
   receiver_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   status: {
     type: String,
-    enum: ["REQUESTED", 'PENDING', 'ACCEPTED', 'PICKED_UP', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED'],
-    default: 'PENDING',
+    enum: ["REQUESTED", 'ACCEPTED', 'PICKED_UP', 'ARRIVED', 'DELIVERED', 'CANCELLED', 'DISPUTED'],
+    default: 'REQUESTED',
     uppercase: true,
     trim: true
   },
@@ -103,7 +103,7 @@ async function run() {
       },
       {
         requester_id: user._id,
-        status: "PENDING",
+        status: "REQUESTED",
         details: {
           vendor: "Flipkart",
           delivery_partner: "Ekart Logistics",
@@ -122,7 +122,7 @@ async function run() {
       },
       {
         requester_id: user._id,
-        status: "PENDING",
+        status: "REQUESTED",
         details: {
           vendor: "Swiggy Instamart",
           delivery_partner: "Swiggy Rider",

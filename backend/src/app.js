@@ -34,9 +34,9 @@ io.on("connection", (socket) => {
     });
 
     // Join room for specific order (used when opening detail modal)
-    socket.on("joinOrderRoom", (orderId) => {
-        if (orderId) {
-            const roomName = `order_${orderId}`;
+    socket.on("joinOrderRoom", (pickupId) => {
+        if (pickupId) {
+            const roomName = `order_${pickupId}`;
             socket.join(roomName);
             console.log(`Socket ${socket.id} joined room: ${roomName}`);
         }
@@ -45,15 +45,15 @@ io.on("connection", (socket) => {
     socket.on("joinOrderRooms", (orderIds) => {
         if (!Array.isArray(orderIds) || orderIds.length === 0) return;
 
-        const roomNames = [...new Set(orderIds.filter(Boolean).map((orderId) => `order_${orderId}`))];
+        const roomNames = [...new Set(orderIds.filter(Boolean).map((pickupId) => `order_${pickupId}`))];
         socket.join(roomNames);
         console.log(`Socket ${socket.id} joined active order rooms: ${roomNames.join(", ")}`);
     });
 
     // Leave room for specific order
-    socket.on("leaveOrderRoom", (orderId) => {
-        if (orderId) {
-            const roomName = `order_${orderId}`;
+    socket.on("leaveOrderRoom", (pickupId) => {
+        if (pickupId) {
+            const roomName = `order_${pickupId}`;
             socket.leave(roomName);
             console.log(`Socket ${socket.id} left room: ${roomName}`);
         }

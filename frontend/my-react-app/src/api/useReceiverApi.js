@@ -108,13 +108,12 @@ export const useReceiverApi = () => {
 
   const confirmArrival = useCallback(async ({
     pickupId,
-    taskId,
     onConfirmArrived,
   }) => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/arrived`,
-        { pickupId, taskId },
+        { pickupId  },
         {
           withCredentials: true,
           headers: {
@@ -158,7 +157,6 @@ export const useReceiverApi = () => {
 
   const confirmPickup = useCallback(async ({
     pickupId,
-    taskId,
     pickupProofUrl,
     currentTask,
     onConfirmPicked,
@@ -166,7 +164,7 @@ export const useReceiverApi = () => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/picked`,
-        { pickupId, taskId, pickupProofUrl },
+        { pickupId, pickupProofUrl },
         {
           withCredentials: true,
           headers: {
@@ -210,7 +208,7 @@ export const useReceiverApi = () => {
   }, [authentication, dispatch]);
 
   const confirmDelivery = useCallback(async ({
-    taskId,
+    pickupId,
     releasePin,
     currentTask,
     onConfirmDelivered,
@@ -218,7 +216,7 @@ export const useReceiverApi = () => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/confirmDelivery`,
-        { taskId, releasePin },
+        { pickupId, releasePin },
         { withCredentials: true }
       );
 
@@ -256,11 +254,11 @@ export const useReceiverApi = () => {
     }
   }, [dispatch]);
 
-  const receivePayment = useCallback(async (orderId) => {
+  const receivePayment = useCallback(async (pickupId) => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/receivePayment`,
-        { orderId },
+        { pickupId },
         { withCredentials: true }
       );
       const qrString = response.data?.qrString;

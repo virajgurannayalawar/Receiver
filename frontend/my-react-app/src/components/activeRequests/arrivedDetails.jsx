@@ -32,7 +32,6 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
     if (isArrivalConfirmed) return;
     await confirmArrivalApi({
       pickupId: currentTask._id,
-      taskId: currentTask._id,
       onConfirmArrived,
     });
   };

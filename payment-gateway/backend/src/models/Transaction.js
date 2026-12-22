@@ -15,7 +15,7 @@ const statusHistorySchema = new mongoose.Schema(
 );
 const transactionSchema = new mongoose.Schema(
   {
-    orderId: {
+    pickupId: {
       type: String,
       required: true,
       trim: true,

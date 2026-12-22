@@ -231,14 +231,9 @@ export const fetchActiveReq = async (req, res) => {
 // Receive payment and generate QR code payload from Payment Gateway
 export const createQr = async (req, res) => {
   try {
-    const { orderId } = req.body;
+    pickupId  = req.pickup._id;
     const amount = Number(process.env.AMOUNT);
-    if (!orderId) {
-      return res.status(400).json({
-        success: false,
-        message: "orderId is required",
-      });
-    }
+ 
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(500).json({
         success: false,
@@ -248,7 +243,7 @@ export const createQr = async (req, res) => {
     
     const gatewayUrl = process.env.PAYMENT_GATEWAY_URL || 'http://localhost:5001';
     const path = "/api/payment/create-qr";
-    const body={ orderId, amount };
+    const body={ pickupId, amount };
     const response = await axios.post(`${gatewayUrl}${path}`,body,{
       headers:{
         ...signRequest({
@@ -276,7 +271,7 @@ export const createQr = async (req, res) => {
       success: true,
       qrString: response.data.qrString,
       transactionId: response.data.transactionId,
-      orderId: response.data.orderId,
+      pickupId: response.data.pickupId,
       amount,
       data: response.data,
     });
@@ -293,8 +288,8 @@ export const createQr = async (req, res) => {
 // Handle payment webhook from Payment Gateway server
 export const handleTransactionUpdate = async (req, res) => { 
   try {
-    const { transactionId, orderId, amount ,status} = req.body;
-    const OrderId=String(orderId);
+    const { transactionId, amount ,status} = req.body;
+     const pickupReq=req.pickup
     const TransactionId=String(transactionId);
     if (!Number.isFinite(amount) || amount <= 0){
         return res.status(400).json({
@@ -308,18 +303,7 @@ export const handleTransactionUpdate = async (req, res) => {
             message: 'Invalid transactionId',
           });
         }
-    if (!mongoose.isValidObjectId(OrderId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid orderId',
-      });
-    }
-    const exists= await PickUp.exists({_id:OrderId})
-    if (!exists) {
-          return res.status(404).json({
-          message: `Order with id ${OrderId} does not exist` ,
-        });
-    }
+     
     const paymentStatus = String(status).toUpperCase();
     if (!['SUCCESS', 'FAILED'].includes(paymentStatus)) {
       return res.status(400).json({
@@ -327,11 +311,11 @@ export const handleTransactionUpdate = async (req, res) => {
         message: 'status must be SUCCESS or FAILED',
       });
     }
-    let pickupReq;
+    let newPickupReq;
     if(paymentStatus==="SUCCESS"){
 
-        pickupReq = await PickUp.findOneAndUpdate({
-        _id:String(orderId),
+        newPickupReq = await PickUp.findOneAndUpdate({
+        _id:String(pickupReq._id),
         status:{$ne :"SUCCESS"}
       },
      {
@@ -349,14 +333,14 @@ export const handleTransactionUpdate = async (req, res) => {
       new:true
      }
     );
-    if (!pickupReq) {
+    if (!newPickupReq) {
         return res.status(409).json({
           message: "Transaction already updated to SUCCESS",
         });
       }
     }else{
-      pickupReq = await PickUp.findOneAndUpdate({
-        _id:String(orderId),
+      newPickupReq = await PickUp.findOneAndUpdate({
+        _id:String(pickupId),
         status:{$ne :"FAILED"}
       },
      {
@@ -372,7 +356,7 @@ export const handleTransactionUpdate = async (req, res) => {
       new:true
      }
     );
-         if (!pickupReq) {
+         if (!newPickupReq) {
         return res.status(409).json({
           message: "Transaction already updated to FAILED",
         });
@@ -381,7 +365,7 @@ export const handleTransactionUpdate = async (req, res) => {
     }
  
       
-      console.log(`Payment Webhook Received: Order ${String(orderId)}, Transaction ${String(transactionId)}, Status ${paymentStatus}`);
+      console.log(`Payment Webhook Received: Order ${String(newPickupReq._id)}, Transaction ${String(transactionId)}, Status ${paymentStatus}`);
 
  
       await pickupReq.populate([
@@ -391,7 +375,7 @@ export const handleTransactionUpdate = async (req, res) => {
 
       const io = req.app.get("io");
       if (io) {
-        io.to(`order_${pickupReq._id}`).emit("pickupUpdated", pickupReq);
+        io.to(`order_${newPickupReq._id}`).emit("pickupUpdated", newPickupReq);
       }
     
 

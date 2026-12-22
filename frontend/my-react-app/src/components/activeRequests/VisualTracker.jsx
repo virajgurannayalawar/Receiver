@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 
 export default function VisualTracker({
-  currentStatus = "PENDING",
+  currentStatus = "REQUESTED",
   timestamps = {},
   isEmbedded = false,
   onPickedClick,
@@ -157,7 +157,7 @@ export default function VisualTracker({
   // Vertical milestones using icons from /assets/
   const steps = [
     {
-      id: "PENDING",
+      id: "REQUESTED",
       label: "Requested",
       icon: "/assets/requested.png",
       defaultTime: "10:15 AM",
@@ -195,14 +195,14 @@ export default function VisualTracker({
   ];
 
   const formatStatus = (s) => {
-    if (!s) return "PENDING";
+    if (!s) return "REQUESTED";
     const u = s.toUpperCase();
-    if (u === "REQUESTED") return "PENDING";
+    if (u === "REQUESTED") return "REQUESTED";
     if (u === "COMPLETED") return "DELIVERED";
     if (u === "PICKED") return "PICKED_UP";
     return u;
   };
-  const statusOrder = ["PENDING", "ACCEPTED", "PICKED_UP", "ARRIVED", "PAID", "DELIVERED"];
+  const statusOrder = ["REQUESTED", "ACCEPTED", "PICKED_UP", "ARRIVED", "PAID", "DELIVERED"];
   const currentStepIndex = statusOrder.indexOf(formatStatus(currentStatus));
   const activeIndex = currentStepIndex !== -1 ? currentStepIndex : 0;
 

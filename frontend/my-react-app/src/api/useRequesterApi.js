@@ -66,50 +66,7 @@ export const useRequesterApi = () => {
     }
   }, [dispatch, handleRequesterError]);
 
-  const saveShopRequest = useCallback(async (data) => {
-    try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}/request/pickup`,
-        data,
-        { withCredentials: true }
-      );
-      if (response.data) {
-        dispatch(setRequesterRequested(true));
-        dispatch(setRequesterTab("active"));
-      }
-      if (response.data?.data) {
-        dispatch(setSelectedReq(response.data.data));
-      }
-      return response;
-    } catch (error) {
-      handleRequesterError(error);
-      console.error("Failed to save shop request:", error);
-      throw error;
-    }
-  }, [dispatch, handleRequesterError]);
-
-  const savePrintRequest = useCallback(async (data) => {
-    try {
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}/pickup/newRequest`,
-        data,
-        { withCredentials: true }
-      );
-      if (response.data) {
-        dispatch(setRequesterRequested(true));
-        dispatch(setRequesterTab("active"));
-      }
-      if (response.data?.data) {
-        dispatch(setSelectedReq(response.data.data));
-      }
-      return response;
-    } catch (error) {
-      handleRequesterError(error);
-      console.error("Failed to save print request:", error);
-      throw error;
-    }
-  }, [dispatch, handleRequesterError]);
-
+    
   const getUploadSignature = useCallback(async (token) => {
     try {
       return await axios.get(
@@ -154,7 +111,6 @@ export const useRequesterApi = () => {
   return {
     fetchActiveRequests,
     savePickupRequest,
-    saveShopRequest,
     savePrintRequest,
     getUploadSignature,
     uploadToCloudinary,

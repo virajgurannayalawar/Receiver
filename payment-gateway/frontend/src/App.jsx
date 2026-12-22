@@ -32,8 +32,8 @@ export default function App() {
       if (!rawText) return;
       const parsed = typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
 
-      if (!parsed.transactionId || !parsed.orderId) {
-        throw new Error('Invalid QR Code: Missing orderId or transactionId');
+      if (!parsed.transactionId || !parsed.pickupId) {
+        throw new Error('Invalid QR Code: Missing pickupId or transactionId');
       }
 
       setQrData(parsed);
@@ -83,7 +83,7 @@ export default function App() {
     try {
       const response = await axios.post(`${BACKEND_URL}/api/payment/process`, {
         transactionId: qrData.transactionId,
-        orderId: qrData.orderId,
+        pickupId: qrData.pickupId,
         amount: qrData.amount,
         status: finalStatus,
       });  
@@ -171,7 +171,7 @@ export default function App() {
                 <div className="space-y-2">
                   <textarea
                     rows={3}
-                    placeholder='Paste {"orderId":"...","transactionId":"...","amount":100}'
+                    placeholder='Paste {"pickupId":"...","transactionId":"...","amount":100}'
                     value={manualInput}
                     onChange={(e) => setManualInput(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
@@ -198,7 +198,7 @@ export default function App() {
                 ₹ {Number(qrData.amount).toFixed(2)}
               </h3>
               <div className="text-xs text-slate-400 flex justify-center space-x-3 pt-1">
-                <span>Order ID: <strong className="text-slate-200">{qrData.orderId}</strong></span>
+                <span>Order ID: <strong className="text-slate-200">{qrData.pickupId}</strong></span>
               </div>
             </div>
 
@@ -302,7 +302,7 @@ export default function App() {
               </div>
               <div className="flex justify-between border-b border-slate-800 pb-2">
                 <span className="text-slate-400">Order ID</span>
-                <span className="font-semibold text-slate-200">{qrData?.orderId}</span>
+                <span className="font-semibold text-slate-200">{qrData?.pickupId}</span>
               </div>
               <div className="flex justify-between border-b border-slate-800 pb-2">
                 <span className="text-slate-400">Transaction ID</span>

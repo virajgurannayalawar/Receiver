@@ -132,7 +132,6 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
     if (isConfirmed) return;
     await confirmPickupApi({
       pickupId: currentTask._id,
-      taskId: currentTask._id,
       pickupProofUrl: proofUrl,
       currentTask,
       onConfirmPicked,

@@ -8,14 +8,14 @@ const { signRequest } = require('../../utils/hmac');
  */
 const createQR = async (req, res) => {
   try {
-    const { orderId, amount } = req.body;
+    const { pickupId, amount } = req.body;
     const Amount = Number(amount);
-    const OrderId = String(orderId);
+    const PickupId = String(pickupId);
 
-    if (!OrderId || Amount === undefined || Amount === null) {
+    if (!PickupId || Amount === undefined || Amount === null) {
       return res.status(400).json({
         success: false,
-        message: 'orderId and amount are required',
+        message: 'pickupId and amount are required',
       });
     }
 
@@ -23,11 +23,11 @@ const createQR = async (req, res) => {
     //  atomic creation of QR
     let transaction = await Transaction.findOneAndUpdate(
       {
-    orderId: OrderId,
+    pickupId: PickupId,
 
     },
     {$setOnInsert: {
-      orderId: OrderId,
+      pickupId: PickupId,
       amount:Amount,
       currency: 'INR',
       status: [{ state: "PENDING" } ]
@@ -70,11 +70,11 @@ const createQR = async (req, res) => {
    } 
 
 
-  transaction=await Transaction.findOne({orderId:OrderId});
+  transaction=await Transaction.findOne({pickupId:pickupId});
   if(transaction)  {
  // Format QR payload exactly as requested
     const Payload = {
-      orderId: OrderId,
+      pickupId: pickupId,
       transactionId: transaction._id.toString(),
       amount: Amount,
       currency: 'INR',
@@ -87,7 +87,7 @@ const createQR = async (req, res) => {
       success: true,
       qrString: finalQrString,
       transactionId: transaction._id,
-      orderId: OrderId,
+      pickupId: PickupId,
       amount: Amount,
       status: "PENDING",
     });
@@ -155,7 +155,7 @@ const processPayment = async (req, res) => {
     let webhookStatus = 'not_configured';
     const rawBody={
             transactionId: transaction._id.toString(),
-            orderId: transaction.orderId,
+            pickupId: transaction.pickupId,
             amount: transaction.amount,
             currency: transaction.currency,
             status:paymentStatus,
