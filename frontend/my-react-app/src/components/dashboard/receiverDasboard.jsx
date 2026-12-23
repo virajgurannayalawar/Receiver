@@ -7,22 +7,29 @@ import useSocket from "../../hooks/useSocket.js";
 
 
 // Redux Actions
-import { setLocation, setError } from "../../redux/location.js";
+import { setLocation, setError,setIsSimulated } from "../../redux/location.js";
 import LiveReq from "./liveReq.jsx";
 import { setPickupReqs } from "../../redux/pickupReq.js";
 
 
 
 export default function Dashboard() {
-  const [showPopup, setShowPopup] = useState(false);
+const [showPopup, setShowPopup] = useState(false);
 
   const locationState = useSelector((state) => state.location.value);
   const pickupReqs = useSelector((state) => state.pickupReqs.value);
   const dispatch = useDispatch();
   const { fetchPickupRequests: fetchPickupRequestsApi } = useReceiverApi();
+   const {isGpsSimulation}=useReceiverApi();
+
 
   // Handle Geolocation
   useEffect(() => {
+     dispatch(setIsSimulated(isGpsSimulation));
+  },[dispatch]);
+  useEffect(() => {
+ 
+    if(locationState.isSimulated){
     if (!("geolocation" in navigator)) {
       dispatch(
         setError(
@@ -34,7 +41,7 @@ export default function Dashboard() {
     }
 
     dispatch(setError(""));
-
+    
     navigator.geolocation.getCurrentPosition(
       (position) => {
         dispatch(
@@ -64,7 +71,17 @@ export default function Dashboard() {
         setShowPopup(true);
       },
       { timeout: 10000 }
+
     );
+  }else{
+    dispatch(
+          setLocation({
+            latitude: 12.907946695411201,
+            longitude:77.56603796354176,
+            accuracy: 0,
+          })
+        );
+  }
   }, [dispatch]);
 
   useEffect(() => {

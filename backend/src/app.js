@@ -9,6 +9,7 @@ import authroutes from "./routes/authroutes.js"
 import uploadroutes from "./routes/uploadroutes.js"
 import pickupRoutes from "./routes/pickupRoutes.js"
 import psproutes from "./routes/psproutes.js"
+import georoutes from "./routes/georoutes.js";
 import banCheckMiddleware from "./middleware/banCheckMiddleware.js";
 dotenv.config();
 
@@ -89,7 +90,7 @@ app.use('/auth',authroutes)
 app.use('/upload-signature',uploadroutes)
 app.use('/pickup',pickupRoutes)
 app.use('/api/psp', (req,res,next)=>{console.log("came here");next()},psproutes)
-
+app.use('/geo',georoutes);
 
 
 server.listen(process.env.PORT,()=>{

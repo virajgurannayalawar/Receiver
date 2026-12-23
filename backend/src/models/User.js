@@ -56,6 +56,22 @@ const UserSchema = new mongoose.Schema(
       enum: ['requester', 'receiver', 'admin'],
       default: 'requester'
     },
+    gpsSimulation:{
+      type:Boolean,
+      default:false,
+    }
+    ,
+    currentLocation: {
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point'
+      },
+      coordinates: {
+        type: [Number],
+        required: true
+      }
+    },
     security: {
       device_fingerprints: [{
         type: String, //i got to know that values are case sensitive

@@ -70,17 +70,7 @@ const PickUp = new mongoose.Schema({
         required: true
       }
     },
-    currentLocation: {
-      type: {
-        type: String,
-        enum: ['Point'],
-        default: 'Point'
-      },
-      coordinates: {
-        type: [Number],
-        required: true
-      }
-    },
+   
     screenshot_url: {
       type: String,
       trim: true

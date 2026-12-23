@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 // Redux Actions
-import { setLocation, setError } from "../../redux/location.js";
+import { setLocation, setIsSimulated,setError } from "../../redux/location.js";
+const {isGpsSimulation}=useReceiverApi();
 
 // Dashboard Pages
 import ReqPickup from "./reqPickup.jsx";
@@ -17,6 +18,11 @@ export default function Dashboard() {
   const dispatch = useDispatch();
   // Handle Geolocation
   useEffect(() => {
+     dispatch(setIsSimulated(isGpsSimulation));
+  },[dispatch]);
+  useEffect(() => {
+ 
+    if(locationState.isSimulated){
     if (!("geolocation" in navigator)) {
       dispatch(
         setError(
@@ -28,7 +34,7 @@ export default function Dashboard() {
     }
 
     dispatch(setError(""));
-
+    
     navigator.geolocation.getCurrentPosition(
       (position) => {
         dispatch(
@@ -57,9 +63,20 @@ export default function Dashboard() {
         dispatch(setError(message));
         setShowPopup(true);
       },
-      { timeout: 10000 } // Standard 10s timeout option
+      { timeout: 10000 }
+
     );
+  }else{
+    dispatch(
+          setLocation({
+            latitude: 12.907946695411201,
+            longitude:77.56603796354176,
+            accuracy: 0,
+          })
+        );
+  }
   }, [dispatch]);
+
 
 
 
