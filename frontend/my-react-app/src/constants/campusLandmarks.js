@@ -1,6 +1,14 @@
 // 27 Campus Landmarks Dataset with Suitable SVG Icons & Category Colors
 export const CAMPUS_LANDMARKS = [
   {
+    id: "main_gate",
+    name: "Main Gate",
+    category: "Campus Entry",
+    coords: [12.909407, 77.566853],
+    bgColor: "#DC2626",
+    svg: `<path d="M3 21V8l9-5 9 5v13"></path><path d="M9 21v-8h6v8"></path><path d="M5 9h14"></path>`,
+  },
+  {
     id: "dsi_library",
     name: "DSI Library",
     category: "Academic",

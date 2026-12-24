@@ -134,37 +134,47 @@ const DEFAULT_STEP = 0.00001; // ~11 meters per click
     </div>
   );
 }
+
+
+
+
+
 const MapComponent = ({ task = null}) => {
 const defaultInitialPos = [12.909407, 77.566853];
- const [navigationHeading, setNavigationHeading] = useState(null);
+const [navigationHeading, setNavigationHeading] = useState(null);
   
   
-  const { targetRequesterPos,setTargetRequesterPos }=useRequesterDestination({task });
+  const { targetRequesterPos,setTargetRequesterPos }=useRequesterDestination({task});
   
-  const {userLocation,
-    displayLocation,
-    accuracy,
-    heading,
-  }=useReceiverLocation(defaultInitialPos)
-   
-  const {
-  remainingPath,
-  loadingRoute,
-  shortestDistance,
-  estimatedDuration,
-} = useOSRMRoute({
-  displayLocation,
-  targetRequesterPos,
-});
-
-
+  const {  displayLocation,accuracy,heading, }=useReceiverLocation(defaultInitialPos)
  
-
+  const {
+    remainingPath,
+    loadingRoute,
+    shortestDistance,
+    estimatedDuration,
+    fetchRoute,
+    erasePath,
+  } = useOSRMRoute();
   const gpsCompassHeading = Math.round((heading % 360 + 360) % 360);
   const currentCompassHeading = navigationHeading ?? gpsCompassHeading;
-   
  const temp=[displayLocation[0],displayLocation[1]]
 
+  useEffect(() => {
+    if (task?.status === "ACCEPTED") {
+      const gatePos=CAMPUS_LANDMARKS[0].coords
+      fetchRoute(displayLocation, gatePos);
+    }
+  }, [task?.status, displayLocation, targetRequesterPos, fetchRoute]);
+  useEffect(() => {
+    if (task?.status === "PICKED") {
+      fetchRoute(displayLocation, targetRequesterPos);
+    }
+  }, [task?.status, displayLocation, targetRequesterPos, fetchRoute]);
+
+  useEffect(() => {
+    erasePath(displayLocation);
+  }, [displayLocation, erasePath]);
   return (
     <div className="w-full h-full relative font-sans select-none overflow-hidden">
       <Simulation onHeadingChange={setNavigationHeading}/>
