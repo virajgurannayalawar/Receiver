@@ -332,14 +332,7 @@ export const useReceiverApi = () => {
     const res = await uploadToCloudinary(data, { withCredentials: false });
     return res.data?.secure_url || "";
   }, [authentication?.token, getUploadSignature, uploadToCloudinary]);
-  const isGpsSimulation=useCallback(async()=>{
-    try{
-      const response=await axios.get( `${import.meta.env.VITE_BACKEND_URL}geo/getGPSimulationStatus`);
-      return response.data.status
-    }catch(err){
-      console.error("ERROR getting gpsSimulation",err);
-    }
-  },[])
+ 
   return {
     fetchPickupRequests,
     fetchActiveTasks,
@@ -351,6 +344,6 @@ export const useReceiverApi = () => {
     getUploadSignature,
     uploadToCloudinary,
     uploadPickupProof,
-    isGpsSimulation,
+    
   };
 };
