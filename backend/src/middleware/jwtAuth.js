@@ -15,12 +15,13 @@ export const jwtAuth = async (req, res, next) => {
     const decoded = await jwt.verify(token, secretKey);
     
     if (decoded) {
-    const user = await User.findById(decoded.id).select('token_version');
+    const user = await User.findById(decoded.id);
 
     if (!user || user.token_version !== decoded.token_version) {
    
       throw new jwt.TokenExpiredError('Token has been revoked', new Date());
     }
+      req.User=user
       req.user = decoded
       next();
     }
