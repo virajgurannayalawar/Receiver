@@ -1,5 +1,5 @@
 import { CAMPUS_LANDMARKS } from "../constants/campusLandmarks";
-import { CAMPUS_POLYGON } from "../constants/CAMPUS_BOUNDARY";
+import { CAMPUS_BOUNDS, CAMPUS_POLYGON } from "../constants/CAMPUS_BOUNDARY";
 
 const normalizeCoordinates = (position) => {
   if (Array.isArray(position)) {
@@ -59,6 +59,15 @@ export const isPositionInsideCampus = (position) => {
 
   const [latitude, longitude] = normalizedPosition;
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
+
+  if (
+    latitude < CAMPUS_BOUNDS.minLat ||
+    latitude > CAMPUS_BOUNDS.maxLat ||
+    longitude < CAMPUS_BOUNDS.minLng ||
+    longitude > CAMPUS_BOUNDS.maxLng
+  ) {
+    return false;
+  }
 
   let isInside = false;
 
