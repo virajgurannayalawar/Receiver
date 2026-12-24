@@ -18,7 +18,6 @@ export const pickup = async (req, res) => {
             floor,
             room,
             screenshot_url,
-            currentLocation,
         } = req.body;
  
         const user =req.user
@@ -46,10 +45,6 @@ export const pickup = async (req, res) => {
     floor,
     room,
     blockLocation,
-    currentLocation: {
-      type: 'Point',
-      coordinates: currentLocation?.coordinates || [0, 0]
-    },
     screenshot_url
   },
   status: "REQUESTED",
@@ -122,7 +117,7 @@ export const fetchPickupRequests = async (req, res) => {
 // Assign receiver to pickup request and set status to ACCEPTED
 export const assignReceiver = async (req, res) => {
   try{ 
-  const {  pickupId } = req.body;
+  const {  pickupId, location } = req.body;
     const id = String(pickupId);
  
     if (!id) {
@@ -146,6 +141,7 @@ export const assignReceiver = async (req, res) => {
       $set:{
         status:"ACCEPTED",
         receiver_id : req.user.id,
+        "details.MilestoneLocation.assignedAt": location,
         "timestamps.assigned_at": new Date()
       }
     }
@@ -425,7 +421,7 @@ export const confirmPicked = async (req, res) => {
   try {
 
     const { pickup  } = req ;
-    const {  pickupProofUrl } = req.body;
+    const {  pickupProofUrl, location } = req.body;
  
     
     const PickupProofUrl=String(pickupProofUrl);
@@ -446,6 +442,7 @@ export const confirmPicked = async (req, res) => {
         $set:{
           status:"PICKED",
          "details.pickupProofUrl" : PickupProofUrl,
+         "details.MilestoneLocation.pickedAt": location,
          "timestamps.picked_at": new Date()
         }
       },{
@@ -483,6 +480,7 @@ export const confirmPicked = async (req, res) => {
 export const confirmArrival = async (req, res) => {
   try {
     const { pickup } = req;
+    const { location } = req.body;
     const newPickup=await PickUp.findOneAndUpdate(
       {
         _id:pickup._id,
@@ -490,6 +488,7 @@ export const confirmArrival = async (req, res) => {
       },{
         $set:{
           status:"DELIVERED",
+          "details.MilestoneLocation.arrivedAt": location,
           "timestamps.arrived_at": new Date()
         }
       },{
@@ -528,7 +527,7 @@ export const confirmArrival = async (req, res) => {
 export const confirmDelivery = async (req, res) => {
   try {
     const { pickup  } = req;
-    const {  releasePin } = req.body;
+    const {  releasePin, location } = req.body;
     const ReleasePin=Number(releasePin)
 
     if (!ReleasePin) {
@@ -558,6 +557,7 @@ export const confirmDelivery = async (req, res) => {
       },{
         $set:{
           status:"DELIVERED",
+          "details.MilestoneLocation.deliveredAt": location,
           "timestamps.delivered_at":new Date()
         }
       },{

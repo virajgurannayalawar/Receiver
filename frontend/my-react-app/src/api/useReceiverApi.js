@@ -13,6 +13,12 @@ import { setSelectedTask } from "../redux/selectedPickup.js";
 export const useReceiverApi = () => {
   const dispatch = useDispatch();
   const authentication = useSelector((state) => state.authentication.value);
+  const locationState = useSelector((state) => state.location.value);
+
+  const getCurrentLocation = useCallback(() => ({
+    type: "Point",
+    coordinates: [locationState.location[1], locationState.location[0]],
+  }), [locationState.location]);
 
   const fetchPickupRequests = useCallback(async () => {
     try {
@@ -76,7 +82,7 @@ export const useReceiverApi = () => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/accepted`,
-        { pickupId },
+        { pickupId, location: getCurrentLocation() },
         { withCredentials: true }
       );
       alert("accepted");
@@ -104,7 +110,7 @@ export const useReceiverApi = () => {
       console.error("Error while accepting:", error);
       return null;
     }
-  }, [dispatch]);
+  }, [dispatch, getCurrentLocation]);
 
   const confirmArrival = useCallback(async ({
     pickupId,
@@ -113,7 +119,7 @@ export const useReceiverApi = () => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/arrived`,
-        { pickupId  },
+        { pickupId, location: getCurrentLocation() },
         {
           withCredentials: true,
           headers: {
@@ -153,7 +159,7 @@ export const useReceiverApi = () => {
       console.error("Confirm arrival error:", error);
       throw error;
     }
-  }, [authentication, dispatch]);
+  }, [authentication, dispatch, getCurrentLocation]);
 
   const confirmPickup = useCallback(async ({
     pickupId,
@@ -164,7 +170,7 @@ export const useReceiverApi = () => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/picked`,
-        { pickupId, pickupProofUrl } 
+        { pickupId, pickupProofUrl, location: getCurrentLocation() }
       );
 
       if (response.data?.data) {
@@ -200,7 +206,7 @@ export const useReceiverApi = () => {
       console.error("Confirm pickup error:", error);
       throw error;
     }
-  }, [authentication, dispatch]);
+  }, [dispatch, getCurrentLocation]);
 
   const confirmDelivery = useCallback(async ({
     pickupId,
@@ -211,7 +217,7 @@ export const useReceiverApi = () => {
     try {
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/confirmDelivery`,
-        { pickupId, releasePin },
+        { pickupId, releasePin, location: getCurrentLocation() },
         { withCredentials: true }
       );
 
@@ -247,7 +253,7 @@ export const useReceiverApi = () => {
       console.error("Confirm delivery error:", error);
       throw error;
     }
-  }, [dispatch]);
+  }, [dispatch, getCurrentLocation]);
 
   const receivePayment = useCallback(async (pickupId) => {
     try {

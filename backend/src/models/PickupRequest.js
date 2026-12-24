@@ -1,5 +1,20 @@
 import mongoose from "mongoose";
-
+const  MilestoneLocationSchema= new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ["Point"],
+      default: "Point",
+      required: true,
+    },
+    coordinates: {
+      type: [Number], 
+      required: true,
+    },
+     
+  },
+  { _id: false }  
+);
 const PickUp = new mongoose.Schema({
   requester_id: {
     type: mongoose.Schema.Types.ObjectId,
@@ -70,7 +85,17 @@ const PickUp = new mongoose.Schema({
         required: true
       }
     },
-   
+ 
+    MilestoneLocation: {
+  assignedAt: MilestoneLocationSchema,
+  pickedAt: MilestoneLocationSchema,
+  arrivedAt: MilestoneLocationSchema,
+  deliveredAt: MilestoneLocationSchema,
+  /* will be implemented in version 2 using redis */
+  // totalDistanceMeters: { type: Number },
+  // routeSummary: [MilestoneSchema],  
+},
+     
     screenshot_url: {
       type: String,
       trim: true

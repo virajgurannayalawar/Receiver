@@ -11,6 +11,12 @@ import { setSelectedReq } from "../redux/selectedPickup.js";
 export const useRequesterApi = () => {
   const dispatch = useDispatch();
   const authentication = useSelector((state) => state.authentication.value);
+  const locationState = useSelector((state) => state.location.value);
+
+  const getCurrentLocation = useCallback(() => ({
+    type: "Point",
+    coordinates: [locationState.location[1], locationState.location[0]],
+  }), [locationState.location]);
 
   const handleRequesterError = useCallback((error) => {
     const serverMessage = error.response?.data?.message;
@@ -42,13 +48,14 @@ export const useRequesterApi = () => {
       console.error("Failed to fetch active requests:", error);
       return null;
     }
-  }, [dispatch, handleRequesterError]);
+  }, [handleRequesterError]);
 
   const savePickupRequest = useCallback(async (data) => {
     try {
+      const location = getCurrentLocation();
       const response = await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}pickup/newRequest/`,
-        data,
+        { ...data, location },
         { withCredentials: true }
       );
       if (response.data) {
@@ -64,7 +71,7 @@ export const useRequesterApi = () => {
       console.error("Failed to save pickup request:", error);
       throw error;
     }
-  }, [dispatch, handleRequesterError]);
+  }, [dispatch, handleRequesterError, getCurrentLocation]);
 
     
   const getUploadSignature = useCallback(async (token) => {
@@ -81,7 +88,7 @@ export const useRequesterApi = () => {
       handleRequesterError(error);
       throw error;
     }
-  }, [authentication?.token, handleRequesterError]);
+  }, [authentication, handleRequesterError]);
 
   const uploadToCloudinary = useCallback(async (data, config) => {
     try {
