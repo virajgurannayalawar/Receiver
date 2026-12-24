@@ -2,7 +2,7 @@
 import { MapContainer, TileLayer, Marker, Popup, Polyline, Circle, CircleMarker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import recordedCoordinatesCsv from "../../constants/coordinates (2).csv?raw";
-import { useEffect,useState } from "react";
+import { useEffect,useRef,useState } from "react";
 import { useSelector,useDispatch } from "react-redux";
 import {setLocation} from "../../redux/location.js"
 //custom hook
@@ -30,11 +30,14 @@ const RECORDED_COORDINATES = recordedCoordinatesCsv
   );
 
 
-const DEFAULT_STEP = 0.00005; // ~11 meters per click
+const DEFAULT_STEP = 0.00001; // ~11 meters per click
 
  function Simulation({ step = DEFAULT_STEP, onHeadingChange }) {
   const locationState=useSelector(state=>state.location.value)
   const dispatch=useDispatch();
+  const joystickRef=useRef(null);
+  const [joystickVector,setJoystickVector]=useState([0, 0]);
+
   const move = (dLat, dLng) => {
       const [lat, lng] = locationState.location;
     dispatch(setLocation( [
@@ -43,71 +46,87 @@ const DEFAULT_STEP = 0.00005; // ~11 meters per click
               ]));
   };
 
-  const moveDirection = (dLat, dLng, heading) => {
-    move(dLat, dLng);
-    onHeadingChange?.(heading);
+  useEffect(() => {
+    const [x, y] = joystickVector;
+    if (Math.abs(x) < 0.2 && Math.abs(y) < 0.2) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      move(step * y * -1, step * x);
+    }, 80);
+
+    return () => window.clearInterval(intervalId);
+  }, [joystickVector, locationState.location, step]);
+
+  const updateJoystick = (event) => {
+    const rect = joystickRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const radius = 38;
+    let dx = event.clientX - (rect.left + rect.width / 2);
+    let dy = event.clientY - (rect.top + rect.height / 2);
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance > radius) {
+      dx = (dx / distance) * radius;
+      dy = (dy / distance) * radius;
+    }
+
+    const normalizedX = dx / radius;
+    const normalizedY = dy / radius;
+    setJoystickVector([normalizedX, normalizedY]);
+
+    const magnitude = Math.sqrt(dx * dx + dy * dy);
+    if (magnitude > radius * 0.2) {
+      const heading = (Math.round(Math.atan2(dx, -dy) * (180 / Math.PI)) + 360) % 360;
+      onHeadingChange?.(heading);
+    }
   };
 
-  const arrowBtnClass =
-    "flex h-10 w-10 items-center justify-center rounded-lg border border-gray-300 bg-gray-50 text-base font-bold text-gray-800 transition hover:bg-gray-200 active:scale-95 cursor-pointer";
+  const resetJoystick = (event) => {
+    if (event?.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setJoystickVector([0, 0]);
+  };
 
   return (
     <div
-      className="pointer-events-auto absolute top-5 left-5 z-[1000] flex flex-col items-start gap-2"
+      className="pointer-events-auto absolute top-16 left-5 z-[1000] flex flex-col items-start gap-2"
       // Prevent map dragging/zooming when clicking the buttons
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
     >
-      {/* D-Pad Arrow Controls (only visible when Simulation is ON) */}
+      {/* Joystick Controls (only visible when Simulation is ON) */}
       {locationState.isSimulated && (
-        <div className="grid grid-cols-3 grid-rows-3 gap-1 rounded-xl bg-white/90 p-2 shadow-lg backdrop-blur-sm">
-          <div />
-          <button
-            type="button"
-            onClick={() => moveDirection(step, 0, 0)}
-            aria-label="Move Up"
-            className={arrowBtnClass}
-          >
-            ▲
-          </button>
-          <div />
-
-          <button
-            type="button"
-            onClick={() => moveDirection(0, -step, 270)}
-            aria-label="Move Left"
-            className={arrowBtnClass}
-          >
-            ◄
-          </button>
-          <button
-            type="button"
-            disabled
-            className="flex h-10 w-10 cursor-default items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-base font-bold text-gray-400 opacity-50"
-          >
-            •
-          </button>
-          <button
-            type="button"
-            onClick={() => moveDirection(0, step, 90)}
-            aria-label="Move Right"
-            className={arrowBtnClass}
-          >
-            ►
-          </button>
-
-          <div />
-          <button
-            type="button"
-            onClick={() => moveDirection(-step, 0, 180)}
-            aria-label="Move Down"
-            className={arrowBtnClass}
-          >
-            ▼
-          </button>
-          <div />
+        <div
+          ref={joystickRef}
+          role="application"
+          aria-label="Direction joystick"
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            updateJoystick(event);
+          }}
+          onPointerMove={(event) => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              updateJoystick(event);
+            }
+          }}
+          onPointerUp={resetJoystick}
+          onPointerCancel={resetJoystick}
+          className="relative h-28 w-28 touch-none cursor-pointer rounded-full border-4 border-white bg-gray-200/90 shadow-lg backdrop-blur-sm"
+        >
+          <span className="absolute left-1/2 top-2 -translate-x-1/2 text-xs text-gray-500">▲</span>
+          <span className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-gray-500">▼</span>
+          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">◄</span>
+          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">►</span>
+          <div
+            className="absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-blue-500 bg-white shadow-md transition-[transform] duration-75"
+            style={{
+              transform: `translate(calc(-50% + ${joystickVector[0] * 38}px), calc(-50% + ${joystickVector[1] * 38}px))`,
+            }}
+          />
         </div>
       )}
 
