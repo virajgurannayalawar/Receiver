@@ -1,5 +1,5 @@
-import { useCallback ,useState} from "react";
-import { useDispatch,useSelector } from "react-redux";
+import { useCallback } from "react";
+import { useDispatch } from "react-redux";
 import axios from "axios";
 import { setIsSimulated } from "../redux/location.js";
 
@@ -26,7 +26,43 @@ export const useGeo = () => {
             console.error("Failed to config GPS:", error);
           }
         }, [dispatch])
+
+    const fetchOSRMRoute = useCallback(async (startLngLat, endLngLat) => {
+      try {
+        const footResponse = await axios.get(
+          `https://router.project-osrm.org/route/v1/foot/${startLngLat};${endLngLat}`,
+          {
+            params: {
+              overview: "full",
+              geometries: "geojson",
+              steps: true,
+            },
+            withCredentials: false,
+          }
+        );
+
+        if (footResponse.data?.routes?.length) {
+          return footResponse.data;
+        }
+      } catch (footError) {
+        console.warn("OSRM foot profile failed, falling back to driving profile:", footError);
+      }
+
+      const drivingResponse = await axios.get(
+        `https://router.project-osrm.org/route/v1/driving/${startLngLat};${endLngLat}`,
+        {
+          params: {
+            overview: "full",
+            geometries: "geojson",
+            steps: true,
+          },
+          withCredentials: false,
+        }
+      );
+
+      return drivingResponse.data;
+    }, []);
   
- return {configGPSapi ,isGpsSimulationapi};
+ return {configGPSapi, isGpsSimulationapi, fetchOSRMRoute};
 
 }
