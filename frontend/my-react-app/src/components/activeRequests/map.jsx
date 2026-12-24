@@ -30,7 +30,7 @@ const RECORDED_COORDINATES = recordedCoordinatesCsv
   );
 
 
-const DEFAULT_STEP = 0.00001; // ~11 meters per click
+const DEFAULT_STEP = 0.00011; // ~11 meters per click
 
  function Simulation({ step = DEFAULT_STEP, onHeadingChange }) {
   const locationState=useSelector(state=>state.location.value)
@@ -149,6 +149,7 @@ const [navigationHeading, setNavigationHeading] = useState(null);
   const {  displayLocation,accuracy,heading, }=useReceiverLocation(defaultInitialPos)
  
   const {
+    setRemainingPath,
     remainingPath,
     loadingRoute,
     shortestDistance,
@@ -169,6 +170,11 @@ const [navigationHeading, setNavigationHeading] = useState(null);
   useEffect(() => {
     if (task?.status === "PICKED") {
       fetchRoute(displayLocation, targetRequesterPos);
+    }
+  }, [task?.status, displayLocation, targetRequesterPos, fetchRoute]);
+  useEffect(() => {
+    if (task?.status !== "PICKED" && task?.status !== "ACCEPTED") {
+       setRemainingPath(0);
     }
   }, [task?.status, displayLocation, targetRequesterPos, fetchRoute]);
 
@@ -198,6 +204,19 @@ const [navigationHeading, setNavigationHeading] = useState(null);
 
         {/* <RecenterMap location={displayLocation} /> */}
         <MapClickHandler onSelectDestination={(pos) => setDestination(pos)} />
+
+        {/* Main Gate 100-meter campus acceptance area */}
+        <Circle
+          center={CAMPUS_LANDMARKS.find((landmark) => landmark.id === "main_gate")?.coords}
+          radius={100}
+          pathOptions={{
+            color: "#22C55E",
+            fillColor: "#22C55E",
+            fillOpacity: 0.15,
+            weight: 1,
+          }}
+        />
+
         {/* Receiver Accuracy Circle */}
         {accuracy > 0 && (
           <Circle
@@ -305,21 +324,7 @@ const [navigationHeading, setNavigationHeading] = useState(null);
             }}
           />
         )}
-
-        {/* Recorded dotted-line coordinates */}
-        {RECORDED_COORDINATES.filter((_, index) => index % 8 === 0).map(([latitude, longitude], index) => (
-          <CircleMarker
-            key={`recorded-${latitude}-${longitude}-${index}`}
-            center={[latitude, longitude]}
-            radius={2}
-            pathOptions={{
-              color: "#EF4444",
-              fillColor: "#EF4444",
-              fillOpacity: 1,
-              weight: 1,
-            }}
-          />
-        ))}
+ 
       </MapContainer>
 
       

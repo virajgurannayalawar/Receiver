@@ -83,6 +83,7 @@ export const useOSRMRoute = () => {
   }, [fullRoadPath]);
 
   return {
+     setRemainingPath,
      fullRoadPath,
      remainingPath,
      loadingRoute,

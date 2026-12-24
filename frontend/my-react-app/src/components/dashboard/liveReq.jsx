@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
+import { useSelector } from "react-redux";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
+import { isReceiverInsideCampus } from "../../utils/geoUtils.js";
 
 export default function LiveReq({pickup}) {
   const [dragX, setDragX] = useState(0);
@@ -7,6 +9,8 @@ export default function LiveReq({pickup}) {
   const startXRef = useRef(0);
   const startDragXRef = useRef(0);
   const { acceptPickup } = useReceiverApi();
+  const locationState = useSelector((state) => state.location.value);
+  const currentPosition = locationState.location;
  
 
   const TRACK_WIDTH = 320; // width of yellow bar in px
@@ -53,6 +57,12 @@ export default function LiveReq({pickup}) {
       setIsDragging(false);
 
       if (dragX >= MAX_DRAG * 0.85) {
+        if (!isReceiverInsideCampus(currentPosition, 100)) {
+          setDragX(0);
+          alert("Go near the campus gate to serve the pickup request.");
+          return;
+        }
+
         setDragX(MAX_DRAG);
         await acceptPickup(pickup._id);
         setDragX(0);
@@ -75,7 +85,7 @@ export default function LiveReq({pickup}) {
       window.removeEventListener("touchmove", handleTouchMove);
       window.removeEventListener("touchend", handleEnd);
     };
-  }, [isDragging, dragX, MAX_DRAG, acceptPickup, pickup._id]);
+  }, [isDragging, dragX, MAX_DRAG, acceptPickup, pickup._id, currentPosition]);
 
   return (
     <div className="w-full bg-white rounded-2xl shadow-md border border-gray-100 p-4 space-y-4 my-3">
