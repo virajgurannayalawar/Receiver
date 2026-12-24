@@ -3,8 +3,8 @@ import { createSlice } from '@reduxjs/toolkit'
 export const locationReducer = createSlice({
   name: 'location',
   initialState: {
-    value:{location:null,
-           isSimulated:false,
+    value:{location:[12.907946695411201,77.56603796354176 ,4],
+           isSimulated:true,
            error:null
     }
   },
@@ -15,7 +15,7 @@ export const locationReducer = createSlice({
     },
     setIsSimulated: (state,{payload}) => {
        
-      state.value.location = payload
+      state.value.isSimulated = payload
     },
     setError: (state,{payload})=>{
       state.value.error = payload
