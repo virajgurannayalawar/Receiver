@@ -1,4 +1,5 @@
 import { CAMPUS_LANDMARKS } from "../constants/campusLandmarks";
+import { CAMPUS_POLYGON } from "../constants/CAMPUS_BOUNDARY";
 
 const normalizeCoordinates = (position) => {
   if (Array.isArray(position)) {
@@ -50,4 +51,35 @@ export const isReceiverInsideCampus = (currentPosition, radiusMeters = 20) => {
   if (!mainGate) return false;
 
   return getDistanceInMeters(currentPosition, mainGate.coords) <= radiusMeters;
+};
+
+export const isPositionInsideCampus = (position) => {
+  const normalizedPosition = normalizeCoordinates(position);
+  if (!normalizedPosition) return false;
+
+  const [latitude, longitude] = normalizedPosition;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return false;
+
+  let isInside = false;
+
+  for (let i = 0, j = CAMPUS_POLYGON.length - 1; i < CAMPUS_POLYGON.length; j = i++) {
+    const pointI = CAMPUS_POLYGON[i];
+    const pointJ = CAMPUS_POLYGON[j];
+
+    const crossesLatitude =
+      (pointI.lat > latitude) !== (pointJ.lat > latitude);
+
+    if (crossesLatitude) {
+      const intersectionLongitude =
+        pointJ.lng +
+        ((latitude - pointJ.lat) * (pointI.lng - pointJ.lng)) /
+          (pointI.lat - pointJ.lat);
+
+      if (longitude < intersectionLongitude) {
+        isInside = !isInside;
+      }
+    }
+  }
+
+  return isInside;
 };
