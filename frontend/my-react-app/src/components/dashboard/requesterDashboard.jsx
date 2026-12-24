@@ -1,28 +1,28 @@
 import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 // Redux Actions
-import { setLocation, setIsSimulated,setError } from "../../redux/location.js";
-const {isGpsSimulation}=useReceiverApi();
 
 // Dashboard Pages
 import ReqPickup from "./reqPickup.jsx";
 import ReqPrint from "./reqPrint.jsx"; // Adjusted to correct path
 import ReqShop from "./reqShop.jsx";   // Adjusted to correct path
-
+import { useGeo } from "../../api/useGeo.js";
+import { setLocation,setError } from "../../redux/location.js";
 export default function Dashboard() {
 
   const [activePage, setActivepage] = useState("Home");
   const [showPopup, setShowPopup] = useState(false); // Default to false until an error occurs
-
+  
+  const {isGpsSimulationapi}=useGeo();
   const locationState = useSelector((state) => state.location.value);
   const dispatch = useDispatch();
   // Handle Geolocation
   useEffect(() => {
-     dispatch(setIsSimulated(isGpsSimulation));
-  },[dispatch]);
+    isGpsSimulationapi();
+  },[]);
   useEffect(() => {
  
-    if(locationState.isSimulated){
+    if(!locationState.isSimulated){
     if (!("geolocation" in navigator)) {
       dispatch(
         setError(
@@ -38,11 +38,11 @@ export default function Dashboard() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         dispatch(
-          setLocation({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-          })
+          setLocation([
+             position.coords.latitude,
+              position.coords.longitude,
+             position.coords.accuracy,
+          ])
         );
       },
       (err) => {
@@ -68,11 +68,10 @@ export default function Dashboard() {
     );
   }else{
     dispatch(
-          setLocation({
-            latitude: 12.907946695411201,
-            longitude:77.56603796354176,
-            accuracy: 0,
-          })
+          setLocation([12.907946695411201,
+            77.56603796354176,
+              1,
+          ])
         );
   }
   }, [dispatch]);

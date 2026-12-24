@@ -10,6 +10,7 @@ import useSocket from "../../hooks/useSocket.js";
 import { setLocation, setError,setIsSimulated } from "../../redux/location.js";
 import LiveReq from "./liveReq.jsx";
 import { setPickupReqs } from "../../redux/pickupReq.js";
+import { useGeo } from "../../api/useGeo.js";
 
 
 
@@ -20,16 +21,16 @@ const [showPopup, setShowPopup] = useState(false);
   const pickupReqs = useSelector((state) => state.pickupReqs.value);
   const dispatch = useDispatch();
   const { fetchPickupRequests: fetchPickupRequestsApi } = useReceiverApi();
-   const {isGpsSimulation}=useReceiverApi();
+   const {isGpsSimulationapi}=useGeo();
 
 
   // Handle Geolocation
-  useEffect(() => {
-     dispatch(setIsSimulated(isGpsSimulation));
-  },[dispatch]);
+ useEffect(() => {
+    isGpsSimulationapi();
+  },[]);
   useEffect(() => {
  
-    if(locationState.isSimulated){
+    if(!locationState.isSimulated){
     if (!("geolocation" in navigator)) {
       dispatch(
         setError(
@@ -45,11 +46,11 @@ const [showPopup, setShowPopup] = useState(false);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         dispatch(
-          setLocation({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-          })
+          setLocation([
+             position.coords.latitude,
+              position.coords.longitude,
+              position.coords.accuracy,
+          ])
         );
       },
       (err) => {
@@ -75,11 +76,7 @@ const [showPopup, setShowPopup] = useState(false);
     );
   }else{
     dispatch(
-          setLocation({
-            latitude: 12.907946695411201,
-            longitude:77.56603796354176,
-            accuracy: 0,
-          })
+          setLocation([ 12.907946695411201,77.56603796354176 ,4])
         );
   }
   }, [dispatch]);
