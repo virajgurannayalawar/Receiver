@@ -1,11 +1,13 @@
 import { useEffect } from "react";
-import { useDispatch } from "react-redux";
 import { setReceiverAccepted } from "../../redux/receiverAccepted.js";
 import { setIsAuthenticated } from "../../redux/authentication.js";
 import { ban } from "../../redux/banCheck.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setRole } from "../../redux/role.js";
 import { useAuth } from "../../api/useAuth.js";
+import { setIsSimulated } from "../../redux/location.js";
+import { useGeo } from "../../api/useGeo.js";
+import { useDispatch, useSelector } from "react-redux";
 
 
 
@@ -14,7 +16,8 @@ export default function Navbar() {
 
   const dispatch = useDispatch();
   const { logoutUser: logoutUserApi, changeMode: changeModeApi } = useAuth();
-
+  const {configGPSapi}=useGeo();
+  const locationState = useSelector((state) => state.location.value);
   useEffect(() => {
     dispatch(setReceiverAccepted(false));
   }, [dispatch]);
@@ -61,6 +64,7 @@ export default function Navbar() {
       console.log("error changing mode", err)
     }
   }
+  
 
   return (
 
@@ -79,6 +83,21 @@ export default function Navbar() {
       >
         change mode
       </button>
+       {locationState.isSimulated?<button
+        onClick={()=>configGPSapi(false)}
+        className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg shadow-sm transition duration-200 cursor-pointer"
+      >
+      OFF gps simulation
+      </button>:<button
+        onClick={()=>configGPSapi(true)}
+        className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg shadow-sm transition duration-200 cursor-pointer"
+      >
+      ON gps simulation
+      </button>
+       
+      
+      }
+      
     </header>
      
   );

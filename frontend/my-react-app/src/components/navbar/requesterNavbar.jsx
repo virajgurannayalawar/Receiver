@@ -10,11 +10,13 @@ import { ban } from "../../redux/banCheck.js";
 import { useAuth } from "../../api/useAuth.js";
 import { suspect } from "../../redux/checkSuspect.js";
 import { setRole } from "../../redux/role.js";
+import {useGeo} from "../../api/useGeo.js"
 
 
 
 
 export default function Navbar() {
+  const {configGPSapi}=useGeo();
 
   const dispatch = useDispatch();
   const { logoutUser: logoutUserApi, changeMode: changeModeApi } = useAuth();
@@ -78,12 +80,28 @@ export default function Navbar() {
      >
        Logout
      </button>
+     
      <button
        onClick={changeMode}
        className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg shadow-sm transition duration-200 cursor-pointer"
      >
+      
        change mode
      </button>
+     {locationState.isSimulated?<button
+        onClick={()=>configGPSapi(false)}
+        className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg shadow-sm transition duration-200 cursor-pointer"
+      >
+      OFF gps simulation
+      </button>:<button
+        onClick={()=>configGPSapi(true)}
+        className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg shadow-sm transition duration-200 cursor-pointer"
+      >
+      ON gps simulation
+      </button>
+       
+      
+      }
    </header>
   );
 }
