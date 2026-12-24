@@ -2,10 +2,8 @@ import { useState, useEffect } from "react";
 import { getDistance, getHaversineDistanceMeters } from "../utils/mapUtils";
 
 export const useOSRMRoute = ({
-  baseReceiverLocation,
-  effectiveReceiverLocation,
-  destination,
-  targetRequesterPos,
+  displayLocation,
+    targetRequesterPos,
 }) => {
   const [fullRoadPath, setFullRoadPath] = useState([]);
   const [remainingPath, setRemainingPath] = useState([]);
@@ -14,15 +12,21 @@ export const useOSRMRoute = ({
   const [estimatedDuration, setEstimatedDuration] = useState(null);
 
   // Fetch OSRM Road Route & calculate shortest distance from receiver to target location
+    const startPos = displayLocation;
+    const endPos =targetRequesterPos;
   useEffect(() => {
-    const startPos = baseReceiverLocation;
-    const endPos = destination || targetRequesterPos;
-
-    if (!startPos || !endPos) return;
+    
 
     const fetchRoadRoute = async () => {
       try {
         setLoadingRoute(true);
+        const validPosition = (position) =>
+        Array.isArray(position) &&
+        position.length >= 2 &&
+        Number.isFinite(position[0]) &&
+        Number.isFinite(position[1]);
+
+      if (!validPosition(startPos) || !validPosition(endPos)) return;
         const startLngLat = `${startPos[1]},${startPos[0]}`;
         const endLngLat = `${endPos[1]},${endPos[0]}`;
 
@@ -96,23 +100,34 @@ export const useOSRMRoute = ({
 
     fetchRoadRoute();
   }, [
-    destination?.[0],
-    destination?.[1],
     targetRequesterPos?.[0],
     targetRequesterPos?.[1],
-    baseReceiverLocation?.[0],
-    baseReceiverLocation?.[1],
+    displayLocation?.[0],
+    displayLocation?.[1],
   ]);
 
   // Real-time Path Erasing based on Smoothed Receiver Position
   useEffect(() => {
-    const currentPos = effectiveReceiverLocation;
+    const currentPos = displayLocation;
     if (!currentPos || fullRoadPath.length === 0) return;
 
     let closestIndex = 0;
     let minDistance = Infinity;
+    const validPosition = (position) =>
+  Array.isArray(position) &&
+  position.length >= 2 &&
+  Number.isFinite(position[0]) &&
+  Number.isFinite(position[1]);
 
+if (!validPosition(startPos) || !validPosition(endPos)) return;
     for (let i = 0; i < fullRoadPath.length; i++) {
+  const validPosition = (position) =>
+  Array.isArray(position) &&
+  position.length >= 2 &&
+  Number.isFinite(position[0]) &&
+  Number.isFinite(position[1]);
+
+if (!validPosition(startPos) || !validPosition(endPos)) return;
       const dist = getDistance(currentPos, fullRoadPath[i]);
       if (dist < minDistance) {
         minDistance = dist;
@@ -122,7 +137,7 @@ export const useOSRMRoute = ({
 
     const upcomingPoints = fullRoadPath.slice(closestIndex + 1);
     setRemainingPath([currentPos, ...upcomingPoints]);
-  }, [effectiveReceiverLocation, fullRoadPath]);
+  }, [displayLocation, fullRoadPath]);
 
   return {
     fullRoadPath,

@@ -1,63 +1,156 @@
 // DSI Campus Interactive Map Component
-import { MapContainer, TileLayer, Marker, Popup, Polyline, Circle } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Circle, CircleMarker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-
+import recordedCoordinatesCsv from "../../constants/coordinates (2).csv?raw";
+import { useEffect,useState } from "react";
+import { useSelector,useDispatch } from "react-redux";
+import {setLocation} from "../../redux/location.js"
 //custom hook
 import { useOSRMRoute } from "../../hooks/useOSRMRoute";
 import { useRequesterDestination } from "../../hooks/useRequesterDestination";
-import { useUserLocation } from "../../hooks/useUserLocation";
+import { useReceiverLocation } from "../../hooks/useReceiverLocation.js";
 
 import { CAMPUS_LANDMARKS } from "../../constants/campusLandmarks";
 import { createArrowIcon,createLandmarkIcon,createRequesterIcon,MapClickHandler,RecenterMap} from "../../utils/mapUtils";
  
- 
 
-const MapComponent = ({ task = null, receiverLocation = null, requesterLocation = null }) => {
-  const defaultInitialPos = [12.909477, 77.566833];
+
+
+
+const RECORDED_COORDINATES = recordedCoordinatesCsv
+  .trim()
+  .split(/\r?\n/)
+  .slice(1)
+  .map((row) => {
+    const [latitude, longitude] = row.split(",");
+    return [Number(latitude), Number(longitude)];
+  })
+  .filter(([latitude, longitude]) =>
+    Number.isFinite(latitude) && Number.isFinite(longitude)
+  );
+
+
+const DEFAULT_STEP = 0.00005; // ~11 meters per click
+
+ function Simulation({ step = DEFAULT_STEP, onHeadingChange }) {
+  const locationState=useSelector(state=>state.location.value)
+  const dispatch=useDispatch();
+  const move = (dLat, dLng) => {
+      const [lat, lng] = locationState.location;
+    dispatch(setLocation( [
+        Number((lat + dLat).toFixed(6)),
+        Number((lng + dLng).toFixed(6)),
+              ]));
+  };
+
+  const moveDirection = (dLat, dLng, heading) => {
+    move(dLat, dLng);
+    onHeadingChange?.(heading);
+  };
+
+  const arrowBtnClass =
+    "flex h-10 w-10 items-center justify-center rounded-lg border border-gray-300 bg-gray-50 text-base font-bold text-gray-800 transition hover:bg-gray-200 active:scale-95 cursor-pointer";
+
+  return (
+    <div
+      className="pointer-events-auto absolute top-5 left-5 z-[1000] flex flex-col items-start gap-2"
+      // Prevent map dragging/zooming when clicking the buttons
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+    >
+      {/* D-Pad Arrow Controls (only visible when Simulation is ON) */}
+      {locationState.isSimulated && (
+        <div className="grid grid-cols-3 grid-rows-3 gap-1 rounded-xl bg-white/90 p-2 shadow-lg backdrop-blur-sm">
+          <div />
+          <button
+            type="button"
+            onClick={() => moveDirection(step, 0, 0)}
+            aria-label="Move Up"
+            className={arrowBtnClass}
+          >
+            ▲
+          </button>
+          <div />
+
+          <button
+            type="button"
+            onClick={() => moveDirection(0, -step, 270)}
+            aria-label="Move Left"
+            className={arrowBtnClass}
+          >
+            ◄
+          </button>
+          <button
+            type="button"
+            disabled
+            className="flex h-10 w-10 cursor-default items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-base font-bold text-gray-400 opacity-50"
+          >
+            •
+          </button>
+          <button
+            type="button"
+            onClick={() => moveDirection(0, step, 90)}
+            aria-label="Move Right"
+            className={arrowBtnClass}
+          >
+            ►
+          </button>
+
+          <div />
+          <button
+            type="button"
+            onClick={() => moveDirection(-step, 0, 180)}
+            aria-label="Move Down"
+            className={arrowBtnClass}
+          >
+            ▼
+          </button>
+          <div />
+        </div>
+      )}
+
+      
+    </div>
+  );
+}
+const MapComponent = ({ task = null}) => {
+const defaultInitialPos = [12.909407, 77.566853];
+ const [navigationHeading, setNavigationHeading] = useState(null);
   
   
-  // Derive Requester Location from task or props
-  
-  const {
-    destination,
-    targetRequesterPos,setDestination,setSelectedLandmark
-  }=useRequesterDestination({task,requesterLocation});
+  const { targetRequesterPos,setTargetRequesterPos }=useRequesterDestination({task });
   
   const {userLocation,
     displayLocation,
     accuracy,
     heading,
-    isLocating,
-    requestLocation
-  }=useUserLocation(defaultInitialPos)
-  
-  // Stable receiver position for route calculations (avoids 60fps LERP re-fetch loop)
-  const baseReceiverLocation = receiverLocation || userLocation || defaultInitialPos;
-  
-    const effectiveReceiverLocation = receiverLocation || displayLocation || userLocation;
-  // Fetch OSRM Road Route & calculate shortest distance from receiver to requester location
+  }=useReceiverLocation(defaultInitialPos)
+   
   const {
   remainingPath,
   loadingRoute,
   shortestDistance,
   estimatedDuration,
 } = useOSRMRoute({
-  baseReceiverLocation,
-  effectiveReceiverLocation,
-  destination,
+  displayLocation,
   targetRequesterPos,
 });
 
 
  
 
-  const currentCompassHeading = Math.round((heading % 360 + 360) % 360);
+  const gpsCompassHeading = Math.round((heading % 360 + 360) % 360);
+  const currentCompassHeading = navigationHeading ?? gpsCompassHeading;
    
+ const temp=[displayLocation[0],displayLocation[1]]
 
   return (
     <div className="w-full h-full relative font-sans select-none overflow-hidden">
+      <Simulation onHeadingChange={setNavigationHeading}/>
       <MapContainer
-        center={effectiveReceiverLocation}
+        center={displayLocation}
         zoom={18}
         maxZoom={22}
         dragging={true}
@@ -74,13 +167,12 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
           maxNativeZoom={19}
         />
 
-        <RecenterMap location={effectiveReceiverLocation} />
+        {/* <RecenterMap location={displayLocation} /> */}
         <MapClickHandler onSelectDestination={(pos) => setDestination(pos)} />
-
         {/* Receiver Accuracy Circle */}
         {accuracy > 0 && (
           <Circle
-            center={effectiveReceiverLocation}
+            center={displayLocation}
             radius={accuracy}
             pathOptions={{
               color: "#3B82F6",
@@ -92,15 +184,19 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
         )}
 
         {/* Receiver Rotatable Arrow Marker */}
-        <Marker position={effectiveReceiverLocation} icon={createArrowIcon(currentCompassHeading)}>
+        
+        <Marker
+          position={temp}
+          icon={createArrowIcon(currentCompassHeading)}
+          zIndexOffset={1000}
+        >
           <Popup>
             <div className="text-xs font-sans">
               <strong className="text-sm font-semibold text-blue-600">Receiver Live GPS Location</strong>
             </div>
           </Popup>
         </Marker>
-
-        {/* Target Requester Destination Pin Marker */}
+        
         {targetRequesterPos && (
           <Marker position={targetRequesterPos} icon={createRequesterIcon()}>
             <Popup>
@@ -126,7 +222,6 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
           </Marker>
         )}
 
-        {/* Render All 27 DSI Campus Landmarks */}
         {CAMPUS_LANDMARKS.map((landmark) => (
           <Marker
             key={landmark.id}
@@ -148,7 +243,7 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
                   {landmark.name}
                 </strong>
                 <button
-                  onClick={() => setDestination(landmark.coords)}
+                  onClick={() => setTargetRequesterPos(landmark.coords)}
                   className="w-full mt-2 rounded bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white shadow hover:bg-blue-700 cursor-pointer"
                 >
                   🚀 Navigate Here
@@ -159,8 +254,8 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
         ))}
 
         {/* Selected Custom Destination Marker if clicked on map outside landmarks */}
-        {destination && !CAMPUS_LANDMARKS.some((l) => l.coords[0] === destination[0] && l.coords[1] === destination[1]) && (
-          <Marker position={destination}>
+        {targetRequesterPos && !CAMPUS_LANDMARKS.some((l) => l.coords[0] === targetRequesterPos[0] && l.coords[1] === targetRequesterPos[1]) && (
+          <Marker position={targetRequesterPos}>
             <Popup>
               <div className="text-xs font-sans">
                 <strong className="text-sm font-semibold text-red-600">Custom Destination</strong>
@@ -181,61 +276,25 @@ const MapComponent = ({ task = null, receiverLocation = null, requesterLocation 
             }}
           />
         )}
+
+        {/* Recorded dotted-line coordinates */}
+        {RECORDED_COORDINATES.filter((_, index) => index % 8 === 0).map(([latitude, longitude], index) => (
+          <CircleMarker
+            key={`recorded-${latitude}-${longitude}-${index}`}
+            center={[latitude, longitude]}
+            radius={2}
+            pathOptions={{
+              color: "#EF4444",
+              fillColor: "#EF4444",
+              fillOpacity: 1,
+              weight: 1,
+            }}
+          />
+        ))}
       </MapContainer>
 
-      {/* Floating Shortest Distance & ETA Info Card Overlay */}
-      <div className="absolute top-4 left-4 z-[1000] bg-white/95 backdrop-blur-md p-3 rounded-2xl shadow-xl border border-gray-200/80 min-w-[220px] max-w-[280px] font-sans">
-        <div className="flex items-center gap-2 mb-2 border-b border-gray-100 pb-1.5">
-          <span className="flex h-2.5 w-2.5 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
-          <h4 className="text-[11px] font-bold text-gray-800 tracking-wider uppercase">
-            OSRM Shortest Path
-          </h4>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 text-center">
-          <div className="bg-blue-50/80 p-2 rounded-xl border border-blue-100">
-            <span className="text-[9px] text-blue-600 font-bold uppercase tracking-wider block">Shortest Dist</span>
-            <span className="text-xs font-extrabold text-blue-900 mt-0.5 block">
-              {loadingRoute ? "Calculating..." : shortestDistance || "N/A"}
-            </span>
-          </div>
-
-          <div className="bg-emerald-50/80 p-2 rounded-xl border border-emerald-100">
-            <span className="text-[9px] text-emerald-600 font-bold uppercase tracking-wider block">Est. Time</span>
-            <span className="text-xs font-extrabold text-emerald-900 mt-0.5 block">
-              {loadingRoute ? "Calculating..." : estimatedDuration || "N/A"}
-            </span>
-          </div>
-        </div>
-
-        {task?.details && (
-          <div className="mt-2 pt-1.5 text-[10px] text-gray-600 border-t border-gray-100 flex flex-col gap-0.5">
-            <div className="flex justify-between">
-              <span className="text-gray-400">Requester:</span>
-              <span className="font-semibold text-gray-800 truncate max-w-[130px]">{task.requester_id?.name || "Requester"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-400">Target Block:</span>
-              <span className="font-semibold text-gray-800 truncate max-w-[130px]">{task.details?.block || "N/A"} (Rm {task.details?.room || "N/A"})</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Floating Locate Button in top right corner */}
-      <button
-        onClick={() => requestLocation(true)}
-        disabled={isLocating}
-        className="absolute top-4 right-4 z-[1000] bg-white/90 hover:bg-white text-blue-600 p-2.5 rounded-full shadow-lg border border-gray-200 active:scale-95 transition cursor-pointer flex items-center justify-center"
-        title="Locate Me"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
-        </svg>
-      </button>
+      
+            
     </div>
   );
 };
