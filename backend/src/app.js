@@ -12,6 +12,7 @@ import psproutes from "./routes/psproutes.js"
 import georoutes from "./routes/georoutes.js";
 import User from "./models/User.js";
 import banCheckMiddleware from "./middleware/banCheckMiddleware.js";
+import { socketAuth } from "./middleware/socketAuth.js";
 
 dotenv.config();
 ConnectDB()
@@ -26,10 +27,9 @@ const io=new Server(server,{
     credentials: true,
   }
 })
-
+io.use(socketAuth);
 io.on("connection", (socket) => {
-    console.log("User connected:", socket.id);  
-    
+
     socket.on("disconnect", () => {
         console.log("User disconnected:", socket.id);
     }); 
