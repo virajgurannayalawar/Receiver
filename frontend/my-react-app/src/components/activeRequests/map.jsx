@@ -1,7 +1,7 @@
 // DSI Campus Interactive Map Component
-import { MapContainer, TileLayer, Marker, Popup, Polyline, Circle, CircleMarker } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Polygon, Circle, CircleMarker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import recordedCoordinatesCsv from "../../constants/coordinates (2).csv?raw";
+import recordedCoordinatesCsv from "../../constants/campusboundary.csv?raw";
 import { useEffect,useRef,useState } from "react";
 import { useSelector,useDispatch } from "react-redux";
 import {setLocation} from "../../redux/location.js"
@@ -11,6 +11,7 @@ import { useRequesterDestination } from "../../hooks/useRequesterDestination";
 import { useReceiverLocation } from "../../hooks/useReceiverLocation.js";
 
 import { CAMPUS_LANDMARKS } from "../../constants/campusLandmarks";
+import { CAMPUS_POLYGON } from "../../constants/CAMPUS_BOUNDARY";
 import { createArrowIcon,createLandmarkIcon,createRequesterIcon,MapClickHandler,RecenterMap} from "../../utils/mapUtils";
  
 
@@ -202,8 +203,19 @@ const [navigationHeading, setNavigationHeading] = useState(null);
           maxNativeZoom={19}
         />
 
-        {/* <RecenterMap location={displayLocation} /> */}
+        <RecenterMap location={displayLocation} />
         <MapClickHandler onSelectDestination={(pos) => setDestination(pos)} />
+
+        {/* Campus boundary service area */}
+        <Polygon
+          positions={CAMPUS_POLYGON.map(({ lat, lng }) => [lat, lng])}
+          pathOptions={{
+            color: "#EAB308",
+            fillColor: "#EAB308",
+            fillOpacity: 0.05,
+            weight: 1,
+          }}
+        />
 
         {/* Main Gate 100-meter campus acceptance area */}
         <Circle

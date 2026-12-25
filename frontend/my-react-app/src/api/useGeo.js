@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
-import { setIsSimulated, setLastDbLocation } from "../redux/location.js";
+import { setIsSimulated, setIsGpsStatusLoaded, setLastDbLocation, setLocation } from "../redux/location.js";
 import { getHaversineDistanceMeters } from "../utils/mapUtils.js"
 import { socket } from "../hooks/useSocket.js";
 
@@ -12,7 +12,21 @@ export const useGeo = () => {
     const isGpsSimulationapi=useCallback(async()=>{
     try{
       const response=await axios.get( `${import.meta.env.VITE_BACKEND_URL}geo/getGPSimulationStatus`);
-       dispatch(setIsSimulated(response?.data?.status));
+       const isSimulated = Boolean(response?.data?.status);
+       dispatch(setIsSimulated(isSimulated));
+       dispatch(setIsGpsStatusLoaded(true));
+
+       if (isSimulated) {
+         const lastDbLocation = response?.data?.lastDbLocation;
+         if (Array.isArray(lastDbLocation) && lastDbLocation.length >= 2) {
+           const [longitude, latitude] = lastDbLocation;
+           dispatch(setLocation([latitude, longitude, 4]));
+           dispatch(setLastDbLocation({
+             coords: [longitude, latitude, 4],
+             timestamp: null,
+           }));
+         }
+       }
     }catch(err){
       console.error("ERROR getting gpsSimulation",err);
     }
@@ -25,6 +39,7 @@ export const useGeo = () => {
             );
             
               dispatch(setIsSimulated(response.data.status));
+              dispatch(setIsGpsStatusLoaded(true));
              
           } catch (error) {
             console.error("Failed to config GPS:", error);
@@ -70,6 +85,7 @@ export const useGeo = () => {
 
 
      const monitorLocation = useCallback(async () => {
+          if (!locationState.isGpsStatusLoaded) return;
           try {
                 const [lat, lng] = locationState.location;
                 const lastDbLocation = locationState.lastDbLocation;
@@ -121,7 +137,7 @@ export const useGeo = () => {
           } catch (error) {
             console.error("Failed to update current location:", error);
           }
-        }, [authentication.user?.id, dispatch, locationState.lastDbLocation, locationState.location])
+        }, [authentication.user, dispatch, locationState.isGpsStatusLoaded, locationState.lastDbLocation, locationState.location])
   
  return {configGPSapi, isGpsSimulationapi, fetchOSRMRoute, monitorLocation};
 

@@ -7,7 +7,7 @@ import useSocket from "../../hooks/useSocket.js";
 
 
 // Redux Actions
-import { setLocation, setError,setIsSimulated } from "../../redux/location.js";
+import { setLocation, setError } from "../../redux/location.js";
 import LiveReq from "./liveReq.jsx";
 import { setPickupReqs } from "../../redux/pickupReq.js";
 import { useGeo } from "../../api/useGeo.js";
@@ -27,9 +27,10 @@ const [showPopup, setShowPopup] = useState(false);
   // Handle Geolocation
  useEffect(() => {
     isGpsSimulationapi();
-  },[]);
+  }, [isGpsSimulationapi]);
   useEffect(() => {
  
+    if (!locationState.isGpsStatusLoaded) return;
     if(!locationState.isSimulated){
     if (!("geolocation" in navigator)) {
       dispatch(
@@ -74,12 +75,8 @@ const [showPopup, setShowPopup] = useState(false);
       { timeout: 10000 }
 
     );
-  }else{
-    dispatch(
-          setLocation([ 12.907946695411201,77.56603796354176 ,4])
-        );
-  }
-  }, [dispatch]);
+  } 
+  }, [dispatch, locationState.isGpsStatusLoaded, locationState.isSimulated]);
 
   useEffect(() => {
     fetchPickupRequestsApi();

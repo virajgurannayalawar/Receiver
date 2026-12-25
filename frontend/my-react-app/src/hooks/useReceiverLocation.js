@@ -6,17 +6,21 @@ import { useDispatch, useSelector } from "react-redux";
 import { CAMPUS_LANDMARKS } from "../constants/campusLandmarks";
 
 export const useReceiverLocation = (initialPos = [12.907946695411201, 77.56603796354176]) => {
-  const [userLocation, setUserLocation] = useState(initialPos);
-  const [displayLocation, setDisplayLocation] = useState(initialPos);
+  const locationState=useSelector(state=>state.location.value);
+  const initialLocation = locationState?.isGpsStatusLoaded
+    ? [locationState.location[0], locationState.location[1]]
+    : initialPos;
+  const [userLocation, setUserLocation] = useState(initialLocation);
+  const [displayLocation, setDisplayLocation] = useState(initialLocation);
   const [accuracy, setAccuracy] = useState(0);
   const [heading, setHeading] = useState(0);
   const [isLocating, setIsLocating] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [isSecureOrigin, setIsSecureOrigin] = useState(true);
-  const locationState=useSelector(state=>state.location.value);
 
   // Request user location with high->low accuracy fallback
    useEffect(()=>{
+    if (!locationState.isGpsStatusLoaded) return;
     const requestLocation=(highAccuracy = true) => {
     
     if(!locationState.isSimulated){
@@ -77,7 +81,7 @@ export const useReceiverLocation = (initialPos = [12.907946695411201, 77.5660379
     }
   }
   requestLocation();
-  }, [ locationState.isSimulated, locationState.location]);
+  }, [locationState.isGpsStatusLoaded, locationState.isSimulated, locationState.location]);
 
   // Smooth 60 FPS LERP Interpolation for Position Movements
   useEffect(() => {

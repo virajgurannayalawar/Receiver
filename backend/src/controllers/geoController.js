@@ -2,8 +2,16 @@ import User from "../models/User.js";
 
 export const returnGPSimulationStatus = async (req, res) => {
   try {
- 
-    return res.status(200).json({ status: req.User.gpsSimulation});
+    const currentCoordinates = req.User?.currentLocation?.coordinates;
+    const lastDbLocation = Array.isArray(currentCoordinates) &&
+      currentCoordinates.length >= 2
+      ? currentCoordinates
+      : null;
+
+    return res.status(200).json({
+      status: req.User.gpsSimulation,
+      lastDbLocation,
+    });
   } catch (error) {
     console.error("Error in returning GPSimulation Status:", error);
     return res.status(500).json({ message: "Internal server error" });

@@ -5,6 +5,7 @@ export const locationReducer = createSlice({
   initialState: {
     value:{location:[12.907946695411201,77.56603796354176 ,4],
            isSimulated:true,
+           isGpsStatusLoaded:false,
            lastDbLocation:{
             coords:[0,0,0],
             timestamp:null
@@ -24,6 +25,9 @@ export const locationReducer = createSlice({
        
       state.value.isSimulated = payload
     },
+    setIsGpsStatusLoaded: (state,{payload}) => {
+      state.value.isGpsStatusLoaded = payload
+    },
     setError: (state,{payload})=>{
       state.value.error = payload
     }
@@ -31,6 +35,6 @@ export const locationReducer = createSlice({
 })
 
 // Action creators are generated for each case reducer function
-export const { setLocation,setError,setIsSimulated,setLastDbLocation} = locationReducer.actions
+export const { setLocation,setError,setIsSimulated,setIsGpsStatusLoaded,setLastDbLocation} = locationReducer.actions
 
 export default locationReducer.reducer

@@ -487,7 +487,7 @@ export const confirmArrival = async (req, res) => {
         status:"PICKED"
       },{
         $set:{
-          status:"DELIVERED",
+          status:"ARRIVED",
           "details.MilestoneLocation.arrivedAt": location,
           "timestamps.arrived_at": new Date()
         }

@@ -8,6 +8,7 @@ import ReqPrint from "./reqPrint.jsx"; // Adjusted to correct path
 import ReqShop from "./reqShop.jsx";   // Adjusted to correct path
 import { useGeo } from "../../api/useGeo.js";
 import { setLocation,setError } from "../../redux/location.js";
+import { isPositionInsideCampus } from "../../utils/geoUtils.js";
 export default function Dashboard() {
 
   const [activePage, setActivepage] = useState("Home");
@@ -16,12 +17,22 @@ export default function Dashboard() {
   const {isGpsSimulationapi}=useGeo();
   const locationState = useSelector((state) => state.location.value);
   const dispatch = useDispatch();
+
+  const openPickupRequest = () => {
+    if (!isPositionInsideCampus(locationState.location)) {
+      alert("Pickup service is allowed only inside campus.");
+      return;
+    }
+
+    setActivepage("ReqPickup");
+  };
   // Handle Geolocation
   useEffect(() => {
     isGpsSimulationapi();
-  },[]);
+  }, [isGpsSimulationapi]);
   useEffect(() => {
  
+    if (!locationState.isGpsStatusLoaded) return;
     if(!locationState.isSimulated){
     if (!("geolocation" in navigator)) {
       dispatch(
@@ -66,15 +77,8 @@ export default function Dashboard() {
       { timeout: 10000 }
 
     );
-  }else{
-    dispatch(
-          setLocation([12.907946695411201,
-            77.56603796354176,
-              1,
-          ])
-        );
-  }
-  }, [dispatch]);
+  } 
+  }, [dispatch, locationState.isGpsStatusLoaded, locationState.isSimulated]);
 
 
 
@@ -89,7 +93,7 @@ export default function Dashboard() {
     <>
       <div className="w-full space-y-6">
         <div
-          onClick={() => setActivepage("ReqPickup")}
+          onClick={openPickupRequest}
           className="w-full flex items-center justify-center bg-amber-400 hover:bg-amber-500 transition duration-200 cursor-pointer p-6 rounded-2xl shadow-md text-center font-bold text-lg text-amber-950"
         >
           Request a pickup at gate
