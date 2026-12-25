@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
 import { setReceiverAccepted } from "../../redux/receiverAccepted.js";
-import { setIsAuthenticated } from "../../redux/authentication.js";
-import { ban } from "../../redux/banCheck.js";
-import { suspect } from "../../redux/checkSuspect.js";
-import { setRole } from "../../redux/role.js";
 import { useAuth } from "../../api/useAuth.js";
 import { useGeo } from "../../api/useGeo.js";
 import { useDispatch, useSelector } from "react-redux";
@@ -17,56 +13,12 @@ export default function Navbar() {
 
   const dispatch = useDispatch();
   const [showMap, setShowMap] = useState(false);
-  const { logoutUser: logoutUserApi, changeMode: changeModeApi } = useAuth();
+  const { logoutUser, changeMode } = useAuth();
   const {configGPSapi}=useGeo();
   const locationState = useSelector((state) => state.location.value);
   useEffect(() => {
     dispatch(setReceiverAccepted(false));
   }, [dispatch]);
-
-  const logoutUser = async () => {
-    try {
-      const response = await logoutUserApi();
-      if (response) {
-        dispatch(setIsAuthenticated(false));
-      }
-    } catch (err) {
-      const serverMessage = err.response?.data?.message;
-
-      if (
-        serverMessage === "User is banned" ||
-        serverMessage === "Device is banned"
-      ) {
-        dispatch(ban());
-        return;
-      }
-      if (
-        serverMessage ===
-        "Device is suspected need further verification.please verify face"
-      ) {
-        dispatch(suspect());
-        return;
-      }
-      if (serverMessage === "session expired") {
-        dispatch(setIsAuthenticated(false));
-        return;
-      }
-
-      console.error("Error while logging out:", err);
-    }
-  };
-  const changeMode = async () => {
-
-    try {
-      const response = await changeModeApi();
-      if (response.data.currentRole) {
-        dispatch(setRole(response.data.currentRole));
-      }
-    } catch (err) {
-      console.log("error changing mode", err)
-    }
-  }
-  
 
   return (
     <>
