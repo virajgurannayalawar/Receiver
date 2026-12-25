@@ -29,7 +29,10 @@ const io=new Server(server,{
 })
 io.use(socketAuth);
 io.on("connection", (socket) => {
-
+    const id=socket.data.userId;
+    socket.join(`user_${id}`);
+    console.log("User connected:", socket.id);
+    
     socket.on("disconnect", () => {
         console.log("User disconnected:", socket.id);
     }); 
