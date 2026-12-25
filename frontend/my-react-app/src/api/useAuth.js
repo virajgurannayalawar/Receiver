@@ -136,7 +136,6 @@ export const useAuth = () => {
           socket.connect();
           if (response.data.user) {
             dispatch(setUserData(response.data.user));
-            // Join personal socket room so backend can send targeted events
             joinUserRoom(response.data.user.id);
           }
         }
@@ -176,10 +175,59 @@ export const useAuth = () => {
           }
         }, [dispatch, authentication.isAuthenticated])
     const changeMode = useCallback(async () => {
-      return axios.get(`${import.meta.env.VITE_BACKEND_URL}auth/changeMode`);
-    }, [])
+      try {
+        const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}auth/changeMode`);
+        if (response.data?.currentRole) {
+          dispatch(setRole(response.data.currentRole));
+        }
+        return response;
+      } catch (error) {
+        const serverMessage = error.response?.data?.message;
+
+        if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
+          dispatch(ban());
+        } else if (
+          serverMessage === "Device is suspected need further verification.please verify face"
+        ) {
+          dispatch(suspect());
+        } else if (serverMessage === "session expired") {
+          dispatch(setIsAuthenticated(false));
+        } else {
+          console.error("Error changing mode:", error);
+        }
+        throw error;
+      }
+    }, [dispatch])
     const logoutUser = useCallback(async () => {
-      return axios.get(`${import.meta.env.VITE_BACKEND_URL}auth/logout`);
-    }, [])
+      try {
+        const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}auth/logout`);
+        dispatch(setIsAuthenticated(false));
+        dispatch(setUserData({
+          id: "",
+          email: "",
+          role: "",
+          token_version: null,
+          iat: null,
+          exp: null,
+        }));
+        socket.disconnect();
+        return response;
+      } catch (error) {
+        const serverMessage = error.response?.data?.message;
+
+        if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
+          dispatch(ban());
+        } else if (
+          serverMessage === "Device is suspected need further verification.please verify face"
+        ) {
+          dispatch(suspect());
+        } else if (serverMessage === "session expired") {
+          dispatch(setIsAuthenticated(false));
+        } else {
+          console.error("Error while logging out:", error);
+        }
+        throw error;
+      }
+    }, [dispatch])
  return {saveUser,validateUser,extraValidateUser,verifySession,checkRole,changeMode,logoutUser,loading};
 }

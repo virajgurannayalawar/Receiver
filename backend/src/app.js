@@ -10,10 +10,11 @@ import uploadroutes from "./routes/uploadroutes.js"
 import pickupRoutes from "./routes/pickupRoutes.js"
 import psproutes from "./routes/psproutes.js"
 import georoutes from "./routes/georoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
 import User from "./models/User.js";
 import banCheckMiddleware from "./middleware/banCheckMiddleware.js";
 import { socketAuth } from "./middleware/socketAuth.js";
-
+import handleEvents from "./events/event.js"
 dotenv.config();
 ConnectDB()
 
@@ -60,6 +61,7 @@ app.use('/upload-signature',uploadroutes)
 app.use('/pickup',pickupRoutes)
 app.use('/api/psp', (req,res,next)=>{console.log("came here");next()},psproutes)
 app.use('/geo',georoutes);
+app.use('/profile',profileRoutes);
 
 
 server.listen(process.env.PORT,()=>{
