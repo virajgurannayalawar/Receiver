@@ -7,7 +7,7 @@ import { suspect  } from "../redux/checkSuspect.js"
 import { setRole } from "../redux/role.js";
 
 
-import { joinUserRoom } from "../hooks/useSocket.js";
+import { joinUserRoom, socket } from "../hooks/useSocket.js";
 
 export const useAuth = () => {
 
@@ -133,6 +133,7 @@ export const useAuth = () => {
         );
         if (response.data.isAuthenticated) {
           dispatch(setIsAuthenticated(true));
+          socket.connect();
           if (response.data.user) {
             dispatch(setUserData(response.data.user));
             // Join personal socket room so backend can send targeted events
