@@ -50,6 +50,19 @@ export const useRequesterApi = () => {
     }
   }, [handleRequesterError]);
 
+  const fetchHistory = useCallback(async () => {
+    try {
+      return await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL}history/requester`,
+        { withCredentials: true }
+      );
+    } catch (error) {
+      handleRequesterError(error);
+      console.error("Failed to fetch requester history:", error);
+      return null;
+    }
+  }, [handleRequesterError]);
+
   const savePickupRequest = useCallback(async (data) => {
     try {
       const location = getCurrentLocation();
@@ -117,6 +130,7 @@ export const useRequesterApi = () => {
 
   return {
     fetchActiveRequests,
+    fetchHistory,
     savePickupRequest,
     getUploadSignature,
     uploadToCloudinary,

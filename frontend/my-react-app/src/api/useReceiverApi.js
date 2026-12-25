@@ -78,6 +78,30 @@ export const useReceiverApi = () => {
     }
   }, [dispatch]);
 
+  const fetchHistory = useCallback(async () => {
+    try {
+      return await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL}history/receiver`,
+        { withCredentials: true }
+      );
+    } catch (error) {
+      const serverMessage = error.response?.data?.message;
+      if (serverMessage === "User is banned" || serverMessage === "Device is banned") {
+        dispatch(ban());
+      } else if (
+        serverMessage === "Device is suspected need further verification.please verify face" ||
+        serverMessage === "Device is suspected need further verification.please verify face  "
+      ) {
+        dispatch(suspect());
+      } else if (serverMessage === "session expired") {
+        dispatch(setIsAuthenticated(false));
+      } else {
+        console.error("Failed to fetch receiver history:", error);
+      }
+      return null;
+    }
+  }, [dispatch]);
+
   const acceptPickup = useCallback(async (pickupId) => {
     try {
       const response = await axios.post(
@@ -342,6 +366,7 @@ export const useReceiverApi = () => {
   return {
     fetchPickupRequests,
     fetchActiveTasks,
+    fetchHistory,
     acceptPickup,
     confirmArrival,
     confirmPickup,
