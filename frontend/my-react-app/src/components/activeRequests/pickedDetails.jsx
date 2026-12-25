@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { useSelector } from "react-redux";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
+import { canConfirm } from "../../utils/geoUtils.js";
+import { CAMPUS_LANDMARKS } from "../../constants/campusLandmarks.js";
 
 function UploadWidget({ onUploadSuccess, existingUrl }) {
   const [loading, setLoading] = useState(false);
@@ -101,6 +103,7 @@ function UploadWidget({ onUploadSuccess, existingUrl }) {
 export default function PickedDetails({ task, onBack, onConfirmPicked }) {
   const [uploadedProofUrl, setUploadedProofUrl] = useState("");
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
+  const receiverLocation = useSelector((state) => state.location.value.location);
   const { confirmPickup: confirmPickupApi } = useReceiverApi();
 
   if (!task) {
@@ -130,6 +133,13 @@ export default function PickedDetails({ task, onBack, onConfirmPicked }) {
 
   const confirmPickup = async () => {
     if (isConfirmed) return;
+
+    const mainGate = CAMPUS_LANDMARKS.find((landmark) => landmark.id === "main_gate");
+    if (!mainGate || !canConfirm(receiverLocation, mainGate.coords, 20)) {
+      alert("Cannot confirm pickup without reaching the main gate");
+      throw new Error("Receiver has not reached the main gate");
+    }
+
     await confirmPickupApi({
       pickupId: currentTask._id,
       pickupProofUrl: proofUrl,

@@ -1,9 +1,11 @@
 import { useSelector } from "react-redux";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
+import { canConfirm } from "../../utils/geoUtils.js";
 
 export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
+  const receiverLocation = useSelector((state) => state.location.value.location);
   const { confirmArrival: confirmArrivalApi } = useReceiverApi();
 
   if (!task) {
@@ -30,6 +32,19 @@ export default function ArrivedDetails({ task, onBack, onConfirmArrived }) {
 
   const confirmArrival = async () => {
     if (isArrivalConfirmed) return;
+
+    const destinationCoordinates =
+      currentTask.details?.blockLocation?.coordinates;
+    const targetRequesterPosition =
+      Array.isArray(destinationCoordinates) && destinationCoordinates.length === 2
+        ? [destinationCoordinates[1], destinationCoordinates[0]]
+        : null;
+
+    if (!canConfirm(receiverLocation, targetRequesterPosition, 20)) {
+      alert("Cannot confirm arrival without reaching destination");
+      throw new Error("Receiver has not reached the destination");
+    }
+
     await confirmArrivalApi({
       pickupId: currentTask._id,
       onConfirmArrived,

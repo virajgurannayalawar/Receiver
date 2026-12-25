@@ -46,6 +46,22 @@ export const getDistanceInMeters = (positionA, positionB) => {
   return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 };
 
+export const canConfirm = (
+  receiverPosition,
+  destinationPosition,
+  maxDistanceMeters = 20
+) => {
+  if (!Array.isArray(destinationPosition) || destinationPosition.length < 2) {
+    return false;
+  }
+
+  const normalizedDestination = normalizeCoordinates(destinationPosition);
+  if (!normalizedDestination) return false;
+
+  const distanceMeters = getDistanceInMeters(receiverPosition, normalizedDestination);
+  return Number.isFinite(distanceMeters) && distanceMeters <= maxDistanceMeters;
+};
+
 export const isReceiverInsideCampus = (currentPosition, radiusMeters = 20) => {
   const mainGate = CAMPUS_LANDMARKS.find((landmark) => landmark.id === "main_gate");
   if (!mainGate) return false;

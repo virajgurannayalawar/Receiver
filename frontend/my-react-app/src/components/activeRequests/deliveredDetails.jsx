@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import ConfirmSlider from "./ConfirmSlider.jsx";
 import { useReceiverApi } from "../../api/useReceiverApi.js";
 import PaytmQRWidget from "./PaytmQRWidget.jsx";
+import { canConfirm } from "../../utils/geoUtils.js";
 
 // Legacy payment preview retained below while the dedicated widget owns QR generation.
 function LegacyPaytmQRWidget({ qrUrl }) {
@@ -192,6 +193,7 @@ function DeliveryPinWidget({ expectedPin, onPinComplete }) {
 export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
   const [enteredPin, setEnteredPin] = useState("");
   const selectedTask = useSelector((state) => state.selectedPickup.selectedTask);
+  const receiverLocation = useSelector((state) => state.location.value.location);
   const { confirmDelivery: confirmDeliveryApi } = useReceiverApi();
 
   if (!task) {
@@ -219,13 +221,26 @@ export default function DeliveredDetails({ task, onBack, onConfirmDelivered }) {
     String(currentTask.status || "").toUpperCase()
   );
 
-  const confirmDelivery = () =>
-    confirmDeliveryApi({
+  const confirmDelivery = async () => {
+    const destinationCoordinates =
+      currentTask.details?.blockLocation?.coordinates;
+    const targetRequesterPosition =
+      Array.isArray(destinationCoordinates) && destinationCoordinates.length === 2
+        ? [destinationCoordinates[1], destinationCoordinates[0]]
+        : null;
+
+    if (!canConfirm(receiverLocation, targetRequesterPosition, 20)) {
+      alert("Cannot confirm delivery without reaching destination");
+      throw new Error("Receiver has not reached the destination");
+    }
+
+    return confirmDeliveryApi({
       pickupId: currentTask._id,
       releasePin: enteredPin,
       currentTask,
       onConfirmDelivered,
     });
+  };
 
   return (
     <div className="w-full max-w-md mx-auto space-y-5 p-4 bg-white rounded-2xl shadow-sm border border-gray-100 font-sans">
