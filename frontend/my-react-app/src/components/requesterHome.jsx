@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useSelector } from "react-redux";
+import { useGeo } from "../api/useGeo.js";
 
 // Redux Actions
 
@@ -14,6 +16,11 @@ import Profile from "./profile/profile.jsx";
 
 export default function RequesterHome() {
   const tab = useSelector(state => state.requesterTab.value)
+  const { monitorLocation } = useGeo();
+
+  useEffect(() => {
+    monitorLocation();
+  }, [monitorLocation]);
 
   return (
   
