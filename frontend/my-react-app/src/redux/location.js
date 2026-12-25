@@ -5,6 +5,10 @@ export const locationReducer = createSlice({
   initialState: {
     value:{location:[12.907946695411201,77.56603796354176 ,4],
            isSimulated:true,
+           lastDbLocation:{
+            coords:[0,0,0],
+            timestamp:null
+           },
            error:null
     }
   },
@@ -12,6 +16,9 @@ export const locationReducer = createSlice({
     setLocation: (state,{payload}) => {
        
       state.value.location = payload
+    },
+    setLastDbLocation: (state,{payload}) => {
+      state.value.lastDbLocation = payload
     },
     setIsSimulated: (state,{payload}) => {
        
@@ -24,6 +31,6 @@ export const locationReducer = createSlice({
 })
 
 // Action creators are generated for each case reducer function
-export const { setLocation,setError,setIsSimulated} = locationReducer.actions
+export const { setLocation,setError,setIsSimulated,setLastDbLocation} = locationReducer.actions
 
 export default locationReducer.reducer

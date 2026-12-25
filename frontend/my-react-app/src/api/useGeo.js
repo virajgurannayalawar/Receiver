@@ -71,7 +71,7 @@ export const useGeo = () => {
 
      const monitorLocation = useCallback(async () => {
           try {
-                const [latitude, longitude] = locationState.location;
+                const [lat, lng] = locationState.location;
                 const lastDbLocation = locationState.lastDbLocation;
                 const lastTimestamp = lastDbLocation.timestamp
                   ? new Date(lastDbLocation.timestamp).getTime()
@@ -85,7 +85,7 @@ export const useGeo = () => {
                 if (hasLastCoordinates) {
                   distanceMeters = getHaversineDistanceMeters(
                     [lastDbLocation.coords[1], lastDbLocation.coords[0]],
-                    [latitude, longitude]
+                    [lat, lng]
                   );
                 }
 
@@ -97,7 +97,7 @@ export const useGeo = () => {
                       userId: authentication.user?.id,
                       location: {
                         type: "Point",
-                        coordinates: [longitude, latitude],
+                        coordinates: [lng, lat],
                       },
                       timestamp,
                     },

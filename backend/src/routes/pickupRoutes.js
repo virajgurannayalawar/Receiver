@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { fetchPickupRequests, pickup, assignReceiver, fetchActiveTask, fetchActiveReq, createQr, confirmPicked, confirmArrival, confirmDelivery } from "../controllers/pickupController.js";
-import { validateMilestoneLocation, verifyPickupId } from "../middleware/verifyPickupId.js";
+import { verifyPickupId } from "../middleware/verifyPickupId.js";
+import { validateMilestoneLocation } from "../middleware/geoMiddlewares.js";
 
 import { jwtAuth } from "../middleware/jwtAuth.js";
 
